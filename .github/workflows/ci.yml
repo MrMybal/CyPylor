@@ -1,0 +1,77 @@
+# CyPylor CI: Core-only + full (Sdl3Devices, OpenXr) builds, every test suite, the examples,
+# cmake --install and the find_package consumer, on Windows / Linux / macOS.
+# CMake never downloads anything: SDL3 and the OpenXR headers are checked out next to the
+# repository with the layout the presets expect (../third_party/SDL3).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04, macos-14]
+    steps:
+      - name: Checkout CyPylor
+        uses: actions/checkout@v4
+        with:
+          path: CyPylor
+
+      - name: Checkout SDL3 (zlib, pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: libsdl-org/SDL
+          ref: release-3.4.20
+          path: third_party/SDL3
+
+      - name: Checkout OpenXR headers (Apache-2.0 OR MIT, pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: KhronosGroup/OpenXR-SDK
+          ref: release-1.1.49
+          path: third_party/OpenXR
+          sparse-checkout: include
+
+      - name: Install Linux tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libudev-dev
+
+      - name: Install macOS tools
+        if: runner.os == 'macOS'
+        run: brew install ninja
+
+      - name: Validate (Windows)
+        if: runner.os == 'Windows'
+        working-directory: CyPylor
+        run: python scripts/validate.py --measure --openxr-include "${{ github.workspace }}/third_party/OpenXR/include"
+
+      - name: Validate (Linux / macOS)
+        if: runner.os != 'Windows'
+        working-directory: CyPylor
+        run: python3 scripts/validate.py --preset unix-release --measure --openxr-include "${{ github.workspace }}/third_party/OpenXR/include"
+
+      - name: ASan + UBSan (Linux)
+        if: runner.os == 'Linux'
+        working-directory: CyPylor
+        run: |
+          cmake --preset unix-asan -DCYPYLOR_BUILD_EXAMPLES=OFF -DCYPYLOR_ENABLE_OPENXR=ON \
+                -DCYPYLOR_OPENXR_INCLUDE_DIR="${{ github.workspace }}/third_party/OpenXR/include"
+          cmake --build build/unix-asan --parallel
+          ctest --test-dir build/unix-asan --output-on-failure
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypylor-${{ matrix.os }}-testing
+          path: CyPylor/build/**/Testing/Temporary/LastTest.log
+          if-no-files-found: ignore

@@ -77,20 +77,65 @@ Physical devices are excluded with hints (HIDAPI, RawInput, WGI, XInput, DirectI
 
 ## XR (OpenXR / CyVR_UI)
 
-CyPylor does not link OpenXR. An application adapter implements:
+### CyPylor::OpenXr (opt-in)
 
-```cpp
-class OpenXrSource final : public IXrInputSource {
-    const char* name() const noexcept override { return "OpenXR"; }
-    bool pollState(XrHand hand, XrControllerState& out) noexcept override {
-        // xrSyncActions once per frame, then xrGetActionStateFloat/Boolean/Vector2f and
-        // xrLocateSpace(grip/aim) -> out.axes / out.buttons / out.grip / out.aim
-        return true;
-    }
-    Status applyHaptic(XrHand hand, const XrHapticRequest& r) noexcept override; // xrApplyHapticFeedback
-};
-input.attachXrSource(source);
+`CyPylor::OpenXr` implements `IXrInputSource` on top of OpenXR actions. It uses the OpenXR
+**headers only**, privately and at build time: every entry point is resolved through the
+application's `xrGetInstanceProcAddr`, so CyPylor never links the OpenXR loader and its installed
+package needs no OpenXR dependency. `include/cypylor/backends/OpenXrInput.h` contains no OpenXR
+type (handles are passed as integers).
+
+```powershell
+cmake --preset windows-msvc-openxr          # headers from ../third_party/OpenXR/include
+python scripts/validate.py --openxr-include ../third_party/OpenXR/include
 ```
 
-XR state is converted into raw events (axes, buttons, poses), so XR sessions record and replay
-like any other device.
+Resolution of `openxr/openxr.h`: an existing `OpenXR::headers` target, `CYPYLOR_OPENXR_INCLUDE_DIR`,
+`third_party/openxr/include/`, then `find_package(OpenXR CONFIG)`. Never downloaded.
+
+```cpp
+#include <cypylor/backends/OpenXrInput.h>
+
+cypylor::OpenXrInputSource xrInput;
+cypylor::OpenXrHandles h;
+h.instance = cypylor::xrHandleValue(instance);
+h.session = cypylor::xrHandleValue(session);
+h.referenceSpace = cypylor::xrHandleValue(stageSpace);
+h.getInstanceProcAddr = reinterpret_cast<cypylor::OpenXrHandles::VoidFunction>(xrGetInstanceProcAddr);
+xrInput.initialize(h);                       // action set, 14 actions, bindings, pose spaces, attach
+input.attachXrSource(xrInput);
+
+// every frame, after xrWaitFrame:
+xrInput.beginFrame(frameState.predictedDisplayTime);   // xrSyncActions + reads, allocation-free
+input.update(dt);
+// on XR_TYPE_EVENT_DATA_INTERACTION_PROFILE_CHANGED: xrInput.refreshInteractionProfile();
+// before xrDestroySession: xrInput.shutdown();
+```
+
+| Action | Type | Touch (Quest) | Index | Simple |
+| --- | --- | --- | --- | --- |
+| trigger / squeeze | float | `trigger/value`, `squeeze/value` | same | `select/click` (trigger) |
+| thumbstick / trackpad | vector2f | `thumbstick` | `thumbstick`, `trackpad` | — |
+| primary / secondary | bool | X/Y (left), A/B (right) | A/B | — |
+| menu | bool | left `menu/click` | — | `menu/click` |
+| thumbstick / trackpad clicks, trigger / thumbstick touches | bool | yes | yes (no trackpad click) | — |
+| grip_pose / aim_pose | pose | `grip/pose`, `aim/pose` | same | same |
+| haptic | vibration | `output/haptic` | same | same |
+
+* Profiles the runtime rejects are skipped (`acceptedProfiles()`); at least one must be accepted.
+* `OpenXrInputConfig::attachToSession = false` / `syncActions = false` when the application attaches
+  and syncs its own action sets together with `actionSet()` (`xrAttachSessionActionSets` can only
+  be called once per session).
+* Haptics: `applyHaptic` → `xrApplyHapticFeedback` (`durationNs <= 0` → `XR_MIN_HAPTIC_DURATION`,
+  `frequencyHz = 0` → `XR_FREQUENCY_UNSPECIFIED`), `stopHaptic` → `xrStopHapticFeedback`.
+* Poses are OpenXR's (right-handed, +Y up, -Z forward, meters); `valid` requires both position and
+  orientation valid bits.
+* Validated by `tests/OpenXrInputRegression.cpp` against a fake runtime (no loader, no headset):
+  resolution, bindings per profile, attach / sync, reads, haptics, cooperative modes, teardown and
+  0 allocation per frame. A live run on a headset is still to be done inside an XR application.
+
+### Custom sources
+
+Any other XR stack can implement `IXrInputSource` directly (`pollState`, `applyHaptic`);
+`VirtualXrInputSource` covers tests. XR state is converted into raw events (axes, buttons, poses),
+so XR sessions record and replay like any other device.

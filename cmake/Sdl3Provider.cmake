@@ -32,6 +32,10 @@ function(_cypylor_add_sdl3_subdirectory source_dir)
                 set(SDL_${_sub} OFF CACHE BOOL "Set by CyPylor Sdl3Provider (CYPYLOR_SDL3_INPUT_ONLY)" FORCE)
             endif()
         endforeach()
+        if(NOT DEFINED SDL_UNIX_CONSOLE_BUILD)
+            # Linux / BSD: without video SDL3 would still require X11 or Wayland dev packages.
+            set(SDL_UNIX_CONSOLE_BUILD ON CACHE BOOL "Set by CyPylor Sdl3Provider (CYPYLOR_SDL3_INPUT_ONLY)" FORCE)
+        endif()
     endif()
     if(NOT DEFINED SDL_INSTALL)
         # Installing SDL3-static next to CyPylor keeps the exported package self-contained.

@@ -17,7 +17,8 @@ target_link_libraries(app PRIVATE CyPylor::CyPylor)
 | `CyPylor::Core` | always | static, no dependency |
 | `CyPylor::Sdl3Devices` | `CyPylor_HAS_SDL3_DEVICES` | static; SDL3 (`SDL3::SDL3-static`) is link-only, found by the package config (installed next to CyPylor when CyPylor built it) |
 | `CyPylor::CySlynBridge` | `CyPylor_HAS_CYSLYN_BRIDGE` (opt-in) | static + `CySlyn::Core` |
-| `CyPylor::CyPylor` | always | Core + Sdl3Devices when present |
+| `CyPylor::OpenXr` | `CyPylor_HAS_OPENXR` (opt-in, `CYPYLOR_ENABLE_OPENXR=ON`) | static; OpenXR headers were build-time only, no loader linked, nothing to find |
+| `CyPylor::CyPylor` | always | Core + Sdl3Devices / OpenXr when present |
 
 Installed layout (`build/install`):
 
@@ -86,6 +87,21 @@ struct EngineInput {
   check `Status` (`Unsupported` = hardware lacks it).
 * Local multiplayer: one context stack per player (0..7), `AutoAssignPolicy::GamepadPerPlayer`
   by default, `assignDevice()` for a "press A to join" screen.
+
+### XR (CyVR / Quest)
+
+```cpp
+cypylor::OpenXrInputSource xrInput;                    // CyPylor::OpenXr
+xrInput.initialize({xrHandleValue(instance), xrHandleValue(session), xrHandleValue(stage),
+                    reinterpret_cast<cypylor::OpenXrHandles::VoidFunction>(xrGetInstanceProcAddr)});
+input.attachXrSource(xrInput);
+// per frame, after xrWaitFrame: xrInput.beginFrame(frameState.predictedDisplayTime); input.update(dt);
+```
+
+The application keeps ownership of the OpenXR instance, session, loader and event loop. If it has
+its own action sets, set `OpenXrInputConfig::attachToSession = false` / `syncActions = false` and
+attach / sync `xrInput.actionSet()` together with them. Details:
+[GamepadHapticsAndHotas.md](GamepadHapticsAndHotas.md#xr-openxr--cyvr_ui).
 
 ## 4. CySlyn (window library) — bridge contract
 
@@ -177,5 +193,7 @@ as `constexpr` (`"Jump"_action`).
 | Sdl3Devices (SDL3 3.4 tag `release-3.4.20`) + virtual-joystick tests | ✅ |
 | Install + `find_package(CyPylor CONFIG REQUIRED)` consumer | ✅ (see `docs/Validation.md`) |
 | Android arm64 (NDK 27.2, Clang `-Werror`) | ✅ compile / link; headless suites run on Meta Quest 3 (Android 14) |
-| Linux / macOS | presets and flags provided, not executed on this machine |
+| Linux (Ubuntu 24.04 / WSL2, GCC 13.3 `-Werror`) | ✅ validate.py (Core only, full + measurements, examples, install, consumer) + ASan/UBSan |
+| macOS | ⏳ preset and CI job provided (`.github/workflows/ci.yml`), not executed yet |
+| OpenXr adapter (fake runtime, MSVC + GCC ASan) | ✅; live headset run ⏳ (needs an XR application) |
 | CySlynBridge against real CySlyn | ⏳ pending CySlyn release |

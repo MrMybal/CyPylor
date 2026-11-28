@@ -175,4 +175,7 @@ CyPylor/
 | 2 — Backend privé SDL3 (`CyPylor::Sdl3Devices`) | ✅ | `cypylor_sdl3_virtual_gamepad` (`SDL_AttachVirtualJoystick`, DualSense + HOTAS virtuels, `pollOnly`) |
 | 3 — Pont CySlyn, benchmarks, multiplateforme, handoff | ✅ (pont CySlyn `OFF` : CySlyn pas encore publié) | `cypylor_cyslyn_bridge`, `cypylor_measurements`, `scripts/validate.py`, Android arm64 (Quest 3), `docs/ConsumerHandoff.md` |
 
+| Suite — Linux + CI | ✅ | WSL2 Ubuntu 24.04 / GCC 13.3 (`validate.py` + ASan/UBSan), `.github/workflows/ci.yml` (Windows / Linux / macOS) |
+| Suite — `CyPylor::OpenXr` | ✅ (casque réel à faire) | `cypylor_openxr_input` (faux runtime OpenXR), MSVC + GCC ASan |
+
 Détails : [Validation.md](Validation.md).

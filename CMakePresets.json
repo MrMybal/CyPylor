@@ -59,6 +59,15 @@
       }
     },
     {
+      "name": "windows-msvc-openxr",
+      "displayName": "Windows MSVC x64 + CyPylor::OpenXr (headers from ../third_party/OpenXR)",
+      "inherits": "windows-msvc-release",
+      "cacheVariables": {
+        "CYPYLOR_ENABLE_OPENXR": "ON",
+        "CYPYLOR_OPENXR_INCLUDE_DIR": "${sourceDir}/../third_party/OpenXR/include"
+      }
+    },
+    {
       "name": "unix-release",
       "displayName": "Linux / macOS Release (Ninja)",
       "inherits": "base",
@@ -79,20 +88,100 @@
     }
   ],
   "buildPresets": [
-    { "name": "windows-msvc-release", "configurePreset": "windows-msvc-release", "configuration": "Release" },
-    { "name": "windows-msvc-core", "configurePreset": "windows-msvc-core", "configuration": "Release" },
-    { "name": "windows-msvc-measure", "configurePreset": "windows-msvc-measure", "configuration": "Release" },
-    { "name": "windows-msvc-asan", "configurePreset": "windows-msvc-asan", "configuration": "Debug" },
-    { "name": "windows-msvc-cyslyn", "configurePreset": "windows-msvc-cyslyn", "configuration": "Release" },
-    { "name": "unix-release", "configurePreset": "unix-release" },
-    { "name": "unix-asan", "configurePreset": "unix-asan" }
+    {
+      "name": "windows-msvc-release",
+      "configurePreset": "windows-msvc-release",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-msvc-core",
+      "configurePreset": "windows-msvc-core",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-msvc-measure",
+      "configurePreset": "windows-msvc-measure",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-msvc-asan",
+      "configurePreset": "windows-msvc-asan",
+      "configuration": "Debug"
+    },
+    {
+      "name": "windows-msvc-cyslyn",
+      "configurePreset": "windows-msvc-cyslyn",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-msvc-openxr",
+      "configurePreset": "windows-msvc-openxr",
+      "configuration": "Release"
+    },
+    {
+      "name": "unix-release",
+      "configurePreset": "unix-release"
+    },
+    {
+      "name": "unix-asan",
+      "configurePreset": "unix-asan"
+    }
   ],
   "testPresets": [
-    { "name": "windows-msvc-release", "configurePreset": "windows-msvc-release", "configuration": "Release", "output": { "outputOnFailure": true } },
-    { "name": "windows-msvc-core", "configurePreset": "windows-msvc-core", "configuration": "Release", "output": { "outputOnFailure": true } },
-    { "name": "windows-msvc-measure", "configurePreset": "windows-msvc-measure", "configuration": "Release", "output": { "outputOnFailure": true, "verbosity": "verbose" } },
-    { "name": "windows-msvc-asan", "configurePreset": "windows-msvc-asan", "configuration": "Debug", "output": { "outputOnFailure": true } },
-    { "name": "unix-release", "configurePreset": "unix-release", "output": { "outputOnFailure": true } },
-    { "name": "unix-asan", "configurePreset": "unix-asan", "output": { "outputOnFailure": true } }
+    {
+      "name": "windows-msvc-release",
+      "configurePreset": "windows-msvc-release",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-msvc-core",
+      "configurePreset": "windows-msvc-core",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-msvc-measure",
+      "configurePreset": "windows-msvc-measure",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true,
+        "verbosity": "verbose"
+      }
+    },
+    {
+      "name": "windows-msvc-openxr",
+      "configurePreset": "windows-msvc-openxr",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-msvc-asan",
+      "configurePreset": "windows-msvc-asan",
+      "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "unix-release",
+      "configurePreset": "unix-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "unix-asan",
+      "configurePreset": "unix-asan",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
   ]
 }

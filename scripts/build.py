@@ -19,6 +19,7 @@ def main() -> int:
     parser.add_argument("--sdl3-dir", default="", help="override CYPYLOR_SDL3_SOURCE_DIR (local SDL3 sources)")
     parser.add_argument("--cyslyn", action="store_true", help="enable CyPylor::CySlynBridge (CYPYLOR_ENABLE_CYSLYN=ON)")
     parser.add_argument("--install", action="store_true", help="install into build/install")
+    parser.add_argument("--openxr-include", default="", help="enable CyPylor::OpenXr with this openxr/openxr.h directory")
     parser.add_argument("--prefix", default=str(ROOT / "build" / "install"))
     args = parser.parse_args()
 
@@ -26,6 +27,8 @@ def main() -> int:
     configure = [cmake, "--preset", args.preset]
     if args.sdl3_dir:
         configure.append(f"-DCYPYLOR_SDL3_SOURCE_DIR={args.sdl3_dir}")
+    if args.openxr_include:
+        configure += ["-DCYPYLOR_ENABLE_OPENXR=ON", f"-DCYPYLOR_OPENXR_INCLUDE_DIR={args.openxr_include}"]
     if args.cyslyn:
         configure.append("-DCYPYLOR_ENABLE_CYSLYN=ON")
     run(configure)

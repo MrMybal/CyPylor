@@ -238,8 +238,8 @@ TEST_CASE(deviceManagerAssignment) {
 }
 
 TEST_CASE(virtualBackendDeliversInOrder) {
+    RecordingSink sink; // declared first: it must outlive the backend that reports into it
     VirtualDeviceBackend backend(64);
-    RecordingSink sink;
     CHECK(backend.initialize(sink, 0).code() == StatusCode::InvalidArgument);
     CHECK(backend.initialize(sink, 2).isOk());
 
@@ -288,8 +288,8 @@ TEST_CASE(virtualBackendDeliversInOrder) {
     CHECK(backend.setRumble(hotas, {}).code() == StatusCode::NotFound);
 
     // Bounded queue: overflow is counted, never reallocated.
-    VirtualDeviceBackend small(2);
     RecordingSink sink2;
+    VirtualDeviceBackend small(2);
     CHECK(small.initialize(sink2, 1).isOk());
     const DeviceId kb = small.addKeyboard();
     small.key(kb, KeyCode::A, true);

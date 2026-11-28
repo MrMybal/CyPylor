@@ -32,7 +32,9 @@ int main(int argc, char** argv) {
     InputSystem input;
     std::unique_ptr<IDeviceBackend> backend;
     VirtualDeviceBackend* virtualDevices = nullptr;
-#if defined(CYPYLOR_HAS_SDL3_DEVICES)
+#if !defined(CYPYLOR_HAS_SDL3_DEVICES)
+    (void)forceVirtual; // built without SDL3: the virtual backend is the only option
+#else
     if (!forceVirtual) {
         backend = std::make_unique<Sdl3DeviceBackend>(); // standalone: no window needed
         std::printf("backend: SDL3 %s\n", Sdl3DeviceBackend::linkedSdlVersion());

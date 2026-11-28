@@ -4,6 +4,7 @@ include(CMakeFindDependencyMacro)
 
 set(CyPylor_HAS_SDL3_DEVICES @CYPYLOR_HAS_SDL3_DEVICES@)
 set(CyPylor_HAS_CYSLYN_BRIDGE @CYPYLOR_HAS_CYSLYN_BRIDGE@)
+set(CyPylor_HAS_OPENXR @CYPYLOR_HAS_OPENXR@)  # headers were build-time only: nothing to find
 
 if(CyPylor_HAS_SDL3_DEVICES AND NOT TARGET SDL3::SDL3-static AND NOT TARGET SDL3::SDL3)
     # SDL3 is a private (link-only) dependency of the static CyPylor::Sdl3Devices library.

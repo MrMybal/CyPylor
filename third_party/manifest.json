@@ -6,7 +6,9 @@
       "name": "SDL3",
       "license": "Zlib",
       "license_file": "third_party/licenses/SDL3-zlib.txt",
-      "used_by": ["CyPylor::Sdl3Devices"],
+      "used_by": [
+        "CyPylor::Sdl3Devices"
+      ],
       "linkage": "private (SDL3::SDL3-static), never exposed by include/cypylor/",
       "validated_version": "3.4.20",
       "validated_tag": "release-3.4.20",
@@ -17,6 +19,24 @@
         "CYPYLOR_SDL3_SOURCE_DIR (e.g. ../third_party/SDL3)",
         "third_party/sdl3/ inside this repository",
         "find_package(SDL3 CONFIG)"
+      ],
+      "optional": true
+    },
+    {
+      "name": "OpenXR-Headers",
+      "license": "Apache-2.0 OR MIT",
+      "used_by": [
+        "CyPylor::OpenXr (opt-in, CYPYLOR_ENABLE_OPENXR=ON)"
+      ],
+      "linkage": "build-time headers only (private); no loader linked; functions resolved through the application's xrGetInstanceProcAddr",
+      "validated_version": "1.1.49",
+      "validated_tag": "release-1.1.49",
+      "upstream": "https://github.com/KhronosGroup/OpenXR-SDK",
+      "resolution_order": [
+        "existing CMake target OpenXR::headers",
+        "CYPYLOR_OPENXR_INCLUDE_DIR (e.g. ../third_party/OpenXR/include)",
+        "third_party/openxr/include/ inside this repository",
+        "find_package(OpenXR CONFIG)"
       ],
       "optional": true
     }

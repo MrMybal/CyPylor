@@ -10,6 +10,7 @@ See [`LICENSE`](../LICENSE).
 | Component | Used by | License | Linkage | Notice |
 | --- | --- | --- | --- | --- |
 | SDL3 | `CyPylor::Sdl3Devices` only | zlib | static, private (`SDL3::SDL3-static`), never exposed by `include/cypylor/` | [`third_party/licenses/SDL3-zlib.txt`](../third_party/licenses/SDL3-zlib.txt) |
+| OpenXR headers (Khronos) | `CyPylor::OpenXr` only, opt-in | Apache-2.0 OR MIT | build-time headers only (private); no loader linked, nothing redistributed by CyPylor | upstream `KhronosGroup/OpenXR-SDK` |
 
 `CyPylor::Core` has **no third-party dependency** (C++20 standard library only).
 

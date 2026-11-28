@@ -16,6 +16,9 @@ option(CYPYLOR_SANITIZE_ADDRESS "Enable AddressSanitizer (and UBSan where suppor
 option(CYPYLOR_WARNINGS_AS_ERRORS "Treat compiler warnings as errors for CyPylor targets" OFF)
 option(CYPYLOR_WITH_SDL3 "Build CyPylor::Sdl3Devices when SDL3 can be resolved locally" ON)
 option(CYPYLOR_ENABLE_CYSLYN "Build the optional CyPylor::CySlynBridge (requires CySlyn)" OFF)
+option(CYPYLOR_ENABLE_OPENXR "Build the optional CyPylor::OpenXr adapter (OpenXR headers only, no loader)" OFF)
+set(CYPYLOR_OPENXR_INCLUDE_DIR "" CACHE PATH
+    "Directory containing openxr/openxr.h (e.g. ../third_party/OpenXR/include). Never downloaded.")
 option(CYPYLOR_INSTALL "Generate CyPylor install and package export rules" ${PROJECT_IS_TOP_LEVEL})
 # Android: SDL3's event loop lives in its video backend (JNI / SDLActivity), keep it enabled.
 set(_cypylor_input_only_default ${PROJECT_IS_TOP_LEVEL})
@@ -88,6 +91,7 @@ target_include_directories(cypylor_core
 set(CYPYLOR_EXPORT_TARGETS cypylor_core)
 set(CYPYLOR_HAS_SDL3_DEVICES FALSE)
 set(CYPYLOR_HAS_CYSLYN_BRIDGE FALSE)
+set(CYPYLOR_HAS_OPENXR FALSE)
 
 # ---------------------------------------------------------------------------
 # CyPylor::Sdl3Devices - private SDL3 hardware backend (SDL3 never leaks into include/cypylor/)
@@ -134,6 +138,45 @@ if(CYPYLOR_ENABLE_CYSLYN)
 endif()
 
 # ---------------------------------------------------------------------------
+# CyPylor::OpenXr - opt-in IXrInputSource over OpenXR actions. Only OpenXR *headers* are used
+# (privately, build-time only); every entry point comes from the application's
+# xrGetInstanceProcAddr, so no loader is linked and consumers need no OpenXR package.
+# ---------------------------------------------------------------------------
+if(CYPYLOR_ENABLE_OPENXR)
+    set(_cypylor_openxr_include "")
+    set(_cypylor_openxr_target "")
+    if(TARGET OpenXR::headers)
+        set(_cypylor_openxr_target OpenXR::headers)
+    elseif(CYPYLOR_OPENXR_INCLUDE_DIR AND EXISTS "${CYPYLOR_OPENXR_INCLUDE_DIR}/openxr/openxr.h")
+        set(_cypylor_openxr_include "${CYPYLOR_OPENXR_INCLUDE_DIR}")
+    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/openxr/include/openxr/openxr.h")
+        set(_cypylor_openxr_include "${CMAKE_CURRENT_SOURCE_DIR}/third_party/openxr/include")
+    else()
+        find_package(OpenXR CONFIG QUIET)
+        if(TARGET OpenXR::headers)
+            set(_cypylor_openxr_target OpenXR::headers)
+        endif()
+    endif()
+    if(NOT _cypylor_openxr_include AND NOT _cypylor_openxr_target)
+        message(FATAL_ERROR "CYPYLOR_ENABLE_OPENXR=ON but openxr/openxr.h was not found: set CYPYLOR_OPENXR_INCLUDE_DIR")
+    endif()
+    add_library(cypylor_openxr STATIC src/backends/openxr/OpenXrInputSource.cpp)
+    add_library(CyPylor::OpenXr ALIAS cypylor_openxr)
+    set_target_properties(cypylor_openxr PROPERTIES EXPORT_NAME OpenXr OUTPUT_NAME cypylor_openxr)
+    cypylor_apply_compiler_flags(cypylor_openxr)
+    target_link_libraries(cypylor_openxr PUBLIC cypylor_core)
+    if(_cypylor_openxr_target)
+        target_link_libraries(cypylor_openxr PRIVATE $<BUILD_INTERFACE:${_cypylor_openxr_target}>)
+    else()
+        target_include_directories(cypylor_openxr SYSTEM PRIVATE $<BUILD_INTERFACE:${_cypylor_openxr_include}>)
+    endif()
+    target_compile_definitions(cypylor_openxr PRIVATE XR_NO_PROTOTYPES INTERFACE CYPYLOR_HAS_OPENXR=1)
+    list(APPEND CYPYLOR_EXPORT_TARGETS cypylor_openxr)
+    set(CYPYLOR_HAS_OPENXR TRUE)
+    message(STATUS "CyPylor: OpenXR headers from '${_cypylor_openxr_include}${_cypylor_openxr_target}'")
+endif()
+
+# ---------------------------------------------------------------------------
 # CyPylor::CyPylor - umbrella (Core + Sdl3Devices when available)
 # ---------------------------------------------------------------------------
 add_library(cypylor INTERFACE)
@@ -143,9 +186,12 @@ target_link_libraries(cypylor INTERFACE cypylor_core)
 if(CYPYLOR_HAS_SDL3_DEVICES)
     target_link_libraries(cypylor INTERFACE cypylor_sdl3_devices)
 endif()
+if(CYPYLOR_HAS_OPENXR)
+    target_link_libraries(cypylor INTERFACE cypylor_openxr)
+endif()
 list(APPEND CYPYLOR_EXPORT_TARGETS cypylor)
 
-message(STATUS "CyPylor ${PROJECT_VERSION}: Core=ON Sdl3Devices=${CYPYLOR_HAS_SDL3_DEVICES} CySlynBridge=${CYPYLOR_HAS_CYSLYN_BRIDGE}")
+message(STATUS "CyPylor ${PROJECT_VERSION}: Core=ON Sdl3Devices=${CYPYLOR_HAS_SDL3_DEVICES} CySlynBridge=${CYPYLOR_HAS_CYSLYN_BRIDGE} OpenXr=${CYPYLOR_HAS_OPENXR}")
 
 # ---------------------------------------------------------------------------
 # Tests
@@ -181,6 +227,18 @@ if(CYPYLOR_BUILD_TESTS)
         target_link_libraries(cypylor_sdl3_virtual_gamepad PRIVATE cypylor_sdl3_devices ${CYPYLOR_SDL3_TARGET})
         set_tests_properties(cypylor_sdl3_virtual_gamepad PROPERTIES
             ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_AUDIO_DRIVER=dummy")
+    endif()
+
+    if(CYPYLOR_HAS_OPENXR)
+        # Fake OpenXR runtime (no loader, no headset): the test includes openxr.h itself.
+        cypylor_add_test(cypylor_openxr_input tests/OpenXrInputRegression.cpp)
+        target_link_libraries(cypylor_openxr_input PRIVATE cypylor_openxr)
+        target_compile_definitions(cypylor_openxr_input PRIVATE XR_NO_PROTOTYPES)
+        if(_cypylor_openxr_target)
+            target_link_libraries(cypylor_openxr_input PRIVATE ${_cypylor_openxr_target})
+        else()
+            target_include_directories(cypylor_openxr_input SYSTEM PRIVATE ${_cypylor_openxr_include})
+        endif()
     endif()
 endif()
 

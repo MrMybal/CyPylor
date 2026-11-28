@@ -104,9 +104,14 @@ const char* layoutKeyLabel(KeyCode key, KeyboardLayout layout) noexcept {
     return keyCodeName(key);
 }
 
+/// Bounded copy with intentional truncation (no printf: GCC's -Wformat-truncation).
 template <std::size_t N>
 void copyText(std::array<char, N>& dst, const char* src) noexcept {
-    std::snprintf(dst.data(), N, "%s", src);
+    std::size_t i = 0;
+    for (; src[i] != '\0' && i + 1 < N; ++i) {
+        dst[i] = src[i];
+    }
+    dst[i] = '\0';
 }
 
 /// Lowercase, spaces / punctuation -> '_'.

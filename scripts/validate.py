@@ -42,6 +42,7 @@ def main() -> int:
     parser.add_argument("--config", default="Release")
     parser.add_argument("--sdl3-dir", default="")
     parser.add_argument("--measure", action="store_true", help="also run tests/Measurements.cpp")
+    parser.add_argument("--openxr-include", default="", help="enable CyPylor::OpenXr with this openxr/openxr.h directory")
     parser.add_argument("--skip-core-only", action="store_true")
     parser.add_argument("--prefix", default=str(ROOT / "build" / "install"))
     args = parser.parse_args()
@@ -65,6 +66,8 @@ def main() -> int:
 
     # 2. Full build.
     extra = list(sdl3)
+    if args.openxr_include:
+        extra += ["-DCYPYLOR_ENABLE_OPENXR=ON", f"-DCYPYLOR_OPENXR_INCLUDE_DIR={args.openxr_include}"]
     if args.measure:
         extra.append("-DCYPYLOR_BUILD_MEASUREMENTS=ON")
     build_dir = configure_build_test(cmake, ctest, args.preset, args.config, extra)
