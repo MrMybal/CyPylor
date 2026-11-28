@@ -1,0 +1,28 @@
+// CyPylor - Enhanced Input engine for Cyngine
+// Copyright (c) 2026 MrMybal CyberAlien - MIT License
+#pragma once
+
+#include <cstdint>
+
+#define CYPYLOR_VERSION_MAJOR 0
+#define CYPYLOR_VERSION_MINOR 1
+#define CYPYLOR_VERSION_PATCH 0
+
+namespace cypylor {
+
+struct Version {
+    std::uint16_t major = 0;
+    std::uint16_t minor = 0;
+    std::uint16_t patch = 0;
+};
+
+inline constexpr Version kVersion{CYPYLOR_VERSION_MAJOR, CYPYLOR_VERSION_MINOR,
+                                  CYPYLOR_VERSION_PATCH};
+
+constexpr const char* versionString() noexcept { return "0.1.0"; }
+
+/// Version of the binary formats written by the replay recorder and the binding codecs.
+inline constexpr std::uint16_t kReplayFormatVersion = 1;
+inline constexpr std::uint16_t kBindingFormatVersion = 1;
+
+} // namespace cypylor

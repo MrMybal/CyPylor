@@ -1,0 +1,24 @@
+{
+  "project": "CyPylor",
+  "policy": "No network download at CMake configure time. Third-party sources are resolved locally.",
+  "dependencies": [
+    {
+      "name": "SDL3",
+      "license": "Zlib",
+      "license_file": "third_party/licenses/SDL3-zlib.txt",
+      "used_by": ["CyPylor::Sdl3Devices"],
+      "linkage": "private (SDL3::SDL3-static), never exposed by include/cypylor/",
+      "validated_version": "3.4.20",
+      "validated_tag": "release-3.4.20",
+      "validated_commit": "f00dc919ca35b9756316e86c4777392de442f9b2",
+      "upstream": "https://github.com/libsdl-org/SDL",
+      "resolution_order": [
+        "existing CMake target SDL3::SDL3-static / SDL3::SDL3 (shared with CySlyn inside Cyngine)",
+        "CYPYLOR_SDL3_SOURCE_DIR (e.g. ../third_party/SDL3)",
+        "third_party/sdl3/ inside this repository",
+        "find_package(SDL3 CONFIG)"
+      ],
+      "optional": true
+    }
+  ]
+}

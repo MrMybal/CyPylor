@@ -1,0 +1,603 @@
+// CyPylor - Jalon 1: contexts / priorities / consumption, modifiers, triggers, chords, combos,
+// zero allocation in InputSystem::update().
+// Copyright (c) 2026 MrMybal CyberAlien - MIT License
+#include "support/AllocationTracker.h"
+#include "support/TestHarness.h"
+
+#include "cypylor/CyPylor.h"
+
+using namespace cypylor;
+using namespace cypylor::literals;
+
+namespace {
+
+constexpr float kDt = 1.0f / 60.0f;
+
+void frames(InputSystem& sys, int count) {
+    for (int i = 0; i < count; ++i) {
+        sys.update(kDt);
+    }
+}
+
+void tapKey(InputSystem& sys, KeyCode key, int holdFrames) {
+    sys.pushKey(key, true);
+    frames(sys, holdFrames);
+    sys.pushKey(key, false);
+    sys.update(kDt);
+}
+
+} // namespace
+
+TEST_CASE(downTriggerPhases) {
+    InputSystem sys;
+    CHECK(sys.registerAction(InputActionDesc::make("Jump", ValueType::Bool)).isOk());
+    CHECK(sys.registerAction(InputActionDesc::make("Jump", ValueType::Bool)).code() == StatusCode::AlreadyExists);
+    MappingContext ctx("OnFoot");
+    ctx.map("Jump"_action, InputSource::key(KeyCode::Space));
+    ctx.map("Jump"_action, InputSource::gamepadButton(GamepadButton::South));
+    CHECK(sys.addMappingContext(ctx, 0).isOk());
+
+    sys.update(kDt);
+    CHECK(sys.actionPhase("Jump"_action) == ActionPhase::None);
+
+    sys.pushKey(KeyCode::Space, true);
+    sys.update(kDt);
+    const ActionState& s = sys.actionState("Jump"_action);
+    CHECK(s.started() && s.triggered());
+    CHECK(s.justTriggered);
+    CHECK(s.value.asBool());
+    sys.update(kDt);
+    CHECK(s.triggered() && !s.started());
+    CHECK(!s.justTriggered);
+    CHECK_EQ(s.triggerCount, 2u);
+    sys.pushKey(KeyCode::Space, false);
+    sys.update(kDt);
+    CHECK(s.completed());
+    CHECK(s.phase == ActionPhase::Completed);
+    CHECK(!s.value.asBool());
+    sys.update(kDt);
+    CHECK(s.phase == ActionPhase::None);
+
+    // Press + release inside a single frame is not lost (pressed edge).
+    sys.pushKey(KeyCode::Space, true);
+    sys.pushKey(KeyCode::Space, false);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("Jump"_action));
+    sys.update(kDt);
+    CHECK(sys.wasCompleted("Jump"_action));
+
+    // Unknown action / player queries are safe.
+    CHECK(sys.actionPhase("Nope"_action) == ActionPhase::None);
+    CHECK(sys.actionPhase("Jump"_action, 9) == ActionPhase::None);
+}
+
+TEST_CASE(wasdCompositeAndAccumulation) {
+    InputSystem sys;
+    sys.registerAction(InputActionDesc::make("Move", ValueType::Axis2D).accumulate(Accumulation::Cumulative));
+    MappingContext ctx("OnFoot");
+    ctx.map("Move"_action, InputSource::key(KeyCode::W)).modifier(Modifier::swizzleAxes(SwizzleOrder::YXZ));
+    ctx.map("Move"_action, InputSource::key(KeyCode::S))
+        .modifier(Modifier::swizzleAxes(SwizzleOrder::YXZ))
+        .modifier(Modifier::negate());
+    ctx.map("Move"_action, InputSource::key(KeyCode::D));
+    ctx.map("Move"_action, InputSource::key(KeyCode::A)).modifier(Modifier::negate());
+    sys.addMappingContext(ctx, 0);
+
+    sys.pushKey(KeyCode::W, true);
+    sys.pushKey(KeyCode::D, true);
+    sys.update(kDt);
+    InputValue v = sys.actionValue("Move"_action);
+    CHECK(v.type == ValueType::Axis2D);
+    CHECK_NEAR(v.x, 1.0, 1e-6);
+    CHECK_NEAR(v.y, 1.0, 1e-6);
+
+    sys.pushKey(KeyCode::S, true);
+    sys.update(kDt);
+    v = sys.actionValue("Move"_action);
+    CHECK_NEAR(v.y, 0.0, 1e-6); // W + S cancel out
+    CHECK_NEAR(v.x, 1.0, 1e-6);
+
+    // Triggers are evaluated per binding (Enhanced Input semantics): W and S are both actuated,
+    // so the action stays Triggered even though the accumulated value is zero.
+    sys.pushKey(KeyCode::D, false);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("Move"_action));
+    CHECK(!sys.actionValue("Move"_action).asBool());
+    sys.pushKey(KeyCode::W, false);
+    sys.pushKey(KeyCode::S, false);
+    sys.update(kDt);
+    CHECK(sys.wasCompleted("Move"_action));
+
+    // HighestAbsolute: keyboard and stick on the same action, the strongest wins.
+    InputSystem sys2;
+    VirtualDeviceBackend pads;
+    sys2.addBackend(pads);
+    const DeviceId pad = pads.addGamepad(ControllerFamily::Xbox);
+    sys2.registerAction(InputActionDesc::make("Steer", ValueType::Axis1D));
+    MappingContext c2("Drive");
+    c2.map("Steer"_action, InputSource::key(KeyCode::D)).modifier(Modifier::scale(0.5f));
+    c2.map("Steer"_action, InputSource::gamepadAxis(GamepadAxis::LeftX));
+    sys2.addMappingContext(c2, 0);
+    pads.gamepadAxis(pad, GamepadAxis::LeftX, -0.8f);
+    sys2.pushKey(KeyCode::D, true);
+    sys2.update(kDt);
+    CHECK_NEAR(sys2.actionValue("Steer"_action).x, -0.8, 1e-6);
+}
+
+TEST_CASE(modifiers) {
+    ModifierState st;
+    const InputValue stick = InputValue::fromAxis2D(0.6f, 0.0f);
+    InputValue r = applyModifier(Modifier::deadZone(0.2f, 1.0f, DeadZoneType::Radial), st, stick, kDt);
+    CHECK_NEAR(r.x, 0.5, 1e-6);
+    r = applyModifier(Modifier::deadZone(0.2f, 1.0f), st, InputValue::fromAxis2D(0.1f, 0.1f), kDt);
+    CHECK(!r.asBool());
+    r = applyModifier(Modifier::deadZone(0.2f, 1.0f, DeadZoneType::Axial), st, InputValue::fromAxis2D(0.1f, -0.6f), kDt);
+    CHECK_NEAR(r.x, 0.0, 1e-6);
+    CHECK_NEAR(r.y, -0.5, 1e-6);
+    r = applyModifier(Modifier::deadZone(0.2f, 0.8f, DeadZoneType::UnscaledRadial), st, InputValue::fromAxis2D(0.9f, 0.0f), kDt);
+    CHECK_NEAR(r.x, 0.8, 1e-6);
+
+    r = applyModifier(Modifier::negate(true, false, true), st, InputValue::fromAxis3D(1, 2, 3), kDt);
+    CHECK(r.x == -1.0f && r.y == 2.0f && r.z == -3.0f);
+    r = applyModifier(Modifier::swizzleAxes(SwizzleOrder::ZXY), st, InputValue::fromAxis3D(1, 2, 3), kDt);
+    CHECK(r.x == 3.0f && r.y == 1.0f && r.z == 2.0f);
+    r = applyModifier(Modifier::sensitivity(2.0f, 3.0f), st, InputValue::fromAxis2D(1, 1), kDt);
+    CHECK(r.x == 2.0f && r.y == 3.0f);
+    r = applyModifier(Modifier::responseCurve(2.0f), st, InputValue::fromAxis1D(-0.5f), kDt);
+    CHECK_NEAR(r.x, -0.25, 1e-6);
+    r = applyModifier(Modifier::clamp(-0.5f, 0.5f), st, InputValue::fromAxis2D(2.0f, -2.0f), kDt);
+    CHECK(r.x == 0.5f && r.y == -0.5f);
+    r = applyModifier(Modifier::scaleByDeltaTime(), st, InputValue::fromAxis1D(60.0f), kDt);
+    CHECK_NEAR(r.x, 1.0, 1e-5);
+    r = applyModifier(Modifier::swizzleAxes(), st, InputValue::fromAxis1D(1.0f), kDt);
+    CHECK(r.x == 0.0f && r.y == 0.0f); // 1D value: swizzled-away components are dropped
+
+    ModifierState smooth;
+    const Modifier sm = Modifier::smooth(0.1f);
+    r = applyModifier(sm, smooth, InputValue::fromAxis1D(0.0f), kDt);
+    float previous = 0.0f;
+    bool monotonic = true;
+    for (int i = 0; i < 120; ++i) {
+        r = applyModifier(sm, smooth, InputValue::fromAxis1D(1.0f), kDt);
+        monotonic &= r.x >= previous;
+        previous = r.x;
+    }
+    CHECK(monotonic);
+    CHECK(r.x > 0.99f && r.x <= 1.0f);
+}
+
+TEST_CASE(timedTriggers) {
+    InputSystem sys;
+    sys.registerAction(InputActionDesc::make("Pressed", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Released", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Hold", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("HoldOnce", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("HoldRelease", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Tap", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("DoubleTap", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Pulse", ValueType::Bool));
+    MappingContext ctx("Timers");
+    ctx.map("Pressed"_action, InputSource::key(KeyCode::Num1)).trigger(Trigger::pressed());
+    ctx.map("Released"_action, InputSource::key(KeyCode::Num2)).trigger(Trigger::released());
+    ctx.map("Hold"_action, InputSource::key(KeyCode::Num3)).trigger(Trigger::hold(0.5f));
+    ctx.map("HoldOnce"_action, InputSource::key(KeyCode::Num3)).trigger(Trigger::hold(0.5f, true));
+    ctx.map("HoldRelease"_action, InputSource::key(KeyCode::Num4)).trigger(Trigger::holdAndRelease(0.25f));
+    ctx.map("Tap"_action, InputSource::key(KeyCode::Num5)).trigger(Trigger::tap(0.2f));
+    ctx.map("DoubleTap"_action, InputSource::key(KeyCode::Num6)).trigger(Trigger::doubleTap(0.2f, 0.3f));
+    ctx.map("Pulse"_action, InputSource::key(KeyCode::Num7)).trigger(Trigger::pulse(0.25f, true, 3));
+    sys.addMappingContext(ctx, 0);
+
+    // Pressed: exactly one Triggered frame.
+    sys.pushKey(KeyCode::Num1, true);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("Pressed"_action));
+    sys.update(kDt);
+    CHECK(!sys.isTriggered("Pressed"_action));
+    CHECK(sys.wasCompleted("Pressed"_action));
+    sys.pushKey(KeyCode::Num1, false);
+    sys.update(kDt);
+
+    // Released: Ongoing while held, Triggered on release.
+    sys.pushKey(KeyCode::Num2, true);
+    sys.update(kDt);
+    CHECK(sys.wasStarted("Released"_action) && !sys.isTriggered("Released"_action));
+    frames(sys, 3);
+    CHECK(sys.actionPhase("Released"_action) == ActionPhase::Ongoing);
+    sys.pushKey(KeyCode::Num2, false);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("Released"_action));
+    sys.update(kDt);
+    CHECK(sys.wasCompleted("Released"_action));
+
+    // Hold 0.5 s at 60 Hz: Triggered from frame 30, oneShot only once.
+    sys.pushKey(KeyCode::Num3, true);
+    int firstTrigger = -1;
+    int onceCount = 0;
+    for (int f = 1; f <= 45; ++f) {
+        sys.update(kDt);
+        if (firstTrigger < 0 && sys.isTriggered("Hold"_action)) {
+            firstTrigger = f;
+        }
+        onceCount += sys.isTriggered("HoldOnce"_action) ? 1 : 0;
+        if (f < 30) {
+            CHECK(sys.actionPhase("Hold"_action) == (f == 1 ? ActionPhase::Started : ActionPhase::Ongoing));
+        }
+    }
+    CHECK_EQ(firstTrigger, 30);
+    CHECK_EQ(onceCount, 1);
+    CHECK(sys.isTriggered("Hold"_action));
+    CHECK_NEAR(sys.actionState("Hold"_action).elapsedSeconds, 44.0 / 60.0, 1e-4);
+    sys.pushKey(KeyCode::Num3, false);
+    sys.update(kDt);
+    CHECK(sys.wasCompleted("Hold"_action));
+    // Hold released early -> Canceled.
+    tapKey(sys, KeyCode::Num3, 10);
+    CHECK(sys.wasCanceled("Hold"_action));
+
+    // HoldAndRelease.
+    tapKey(sys, KeyCode::Num4, 5);
+    CHECK(!sys.isTriggered("HoldRelease"_action));
+    CHECK(sys.wasCanceled("HoldRelease"_action));
+    tapKey(sys, KeyCode::Num4, 20);
+    CHECK(sys.isTriggered("HoldRelease"_action));
+
+    // Tap: quick release triggers, long hold cancels.
+    tapKey(sys, KeyCode::Num5, 6);
+    CHECK(sys.isTriggered("Tap"_action));
+    sys.update(kDt);
+    sys.pushKey(KeyCode::Num5, true);
+    frames(sys, 20);
+    CHECK(sys.actionPhase("Tap"_action) == ActionPhase::None);
+    sys.pushKey(KeyCode::Num5, false);
+    sys.update(kDt);
+    CHECK(!sys.isTriggered("Tap"_action));
+
+    // DoubleTap: two quick taps; slow second tap fails.
+    tapKey(sys, KeyCode::Num6, 3);
+    frames(sys, 5);
+    sys.pushKey(KeyCode::Num6, true);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("DoubleTap"_action));
+    sys.pushKey(KeyCode::Num6, false);
+    frames(sys, 3);
+    tapKey(sys, KeyCode::Num6, 3);
+    frames(sys, 30); // gap > 0.3 s
+    sys.pushKey(KeyCode::Num6, true);
+    sys.update(kDt);
+    CHECK(!sys.isTriggered("DoubleTap"_action));
+    sys.pushKey(KeyCode::Num6, false);
+    frames(sys, 2);
+
+    // Pulse every 0.25 s with triggerOnStart and a limit of 3.
+    sys.pushKey(KeyCode::Num7, true);
+    int pulses = 0;
+    for (int f = 0; f < 120; ++f) {
+        sys.update(kDt);
+        pulses += sys.isTriggered("Pulse"_action) ? 1 : 0;
+    }
+    CHECK_EQ(pulses, 3);
+    sys.pushKey(KeyCode::Num7, false);
+    sys.update(kDt);
+}
+
+TEST_CASE(contextPriorityAndConsumption) {
+    InputSystem sys;
+    sys.registerAction(InputActionDesc::make("MoveForward", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Throttle", ValueType::Axis1D));
+    sys.registerAction(InputActionDesc::make("Look", ValueType::Bool).consume(false));
+    sys.registerAction(InputActionDesc::make("Horn", ValueType::Bool));
+    MappingContext onFoot("OnFoot");
+    onFoot.map("MoveForward"_action, InputSource::key(KeyCode::W));
+    onFoot.map("Look"_action, InputSource::key(KeyCode::L));
+    MappingContext vehicle("Vehicle");
+    vehicle.map("Throttle"_action, InputSource::key(KeyCode::W));
+    vehicle.map("Horn"_action, InputSource::key(KeyCode::L)); // Horn consumes L ...
+    MappingContext overlay("Overlay");
+    overlay.map("Look"_action, InputSource::key(KeyCode::K)); // non-consuming action
+
+    sys.addMappingContext(onFoot, 0);
+    sys.pushKey(KeyCode::W, true);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("MoveForward"_action));
+
+    sys.addMappingContext(vehicle, 10);
+    CHECK(sys.hasMappingContext("Vehicle"_context));
+    CHECK_EQ(sys.mappingContextCount(0), 2u);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("Throttle"_action));
+    CHECK(!sys.isTriggered("MoveForward"_action)); // W consumed by the higher-priority context
+    CHECK(sys.wasCompleted("MoveForward"_action));
+
+    sys.pushKey(KeyCode::L, true);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("Horn"_action));
+    CHECK(!sys.isTriggered("Look"_action));
+
+    // A non-consuming action in a higher context lets the key pass through.
+    sys.addMappingContext(overlay, 100);
+    sys.pushKey(KeyCode::K, true);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("Look"_action));
+    const MappingContext* active[4];
+    CHECK_EQ(sys.activeContexts(0, active), 3u);
+    CHECK(active[0]->id() == "Overlay"_context && active[2]->id() == "OnFoot"_context);
+
+    CHECK(sys.removeMappingContext("Vehicle"_context).isOk());
+    CHECK(sys.removeMappingContext("Vehicle"_context).code() == StatusCode::NotFound);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("MoveForward"_action));
+    CHECK(sys.wasCompleted("Throttle"_action));
+
+    // Re-adding updates the priority instead of duplicating.
+    sys.addMappingContext(onFoot, 5);
+    CHECK_EQ(sys.mappingContextCount(0), 2u);
+
+    // Removing every context settles all actions to None.
+    sys.clearMappingContexts(0);
+    sys.update(kDt);
+    CHECK(sys.wasCompleted("MoveForward"_action));
+    sys.update(kDt);
+    CHECK(sys.actionPhase("MoveForward"_action) == ActionPhase::None);
+}
+
+TEST_CASE(chordsAndBlockers) {
+    InputSystem sys;
+    sys.registerAction(InputActionDesc::make("Modifier", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Interact", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Inspect", ValueType::Bool));
+    MappingContext ctx("Chords");
+    // Declared in "wrong" order on purpose: evaluation order follows dependencies.
+    ctx.map("Inspect"_action, InputSource::key(KeyCode::F)).trigger(Trigger::chord("Modifier"_action));
+    ctx.map("Interact"_action, InputSource::key(KeyCode::F)).trigger(Trigger::chordBlocker("Modifier"_action));
+    ctx.map("Modifier"_action, InputSource::key(KeyCode::LeftShift));
+    sys.addMappingContext(ctx, 0);
+
+    sys.pushKey(KeyCode::F, true);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("Interact"_action));
+    CHECK(!sys.isTriggered("Inspect"_action));
+    sys.pushKey(KeyCode::F, false);
+    frames(sys, 2);
+
+    sys.pushKey(KeyCode::LeftShift, true);
+    sys.update(kDt);
+    CHECK(!sys.isTriggered("Inspect"_action)); // shift alone
+    sys.pushKey(KeyCode::F, true);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("Inspect"_action));
+    CHECK(!sys.isTriggered("Interact"_action));
+    sys.pushKey(KeyCode::LeftShift, false);
+    sys.update(kDt);
+    CHECK(!sys.isTriggered("Inspect"_action));
+    CHECK(sys.isTriggered("Interact"_action));
+}
+
+TEST_CASE(combos) {
+    InputSystem sys;
+    sys.registerAction(InputActionDesc::make("Light", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Heavy", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Dodge", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Finisher", ValueType::Bool)
+                           .trigger(Trigger::combo("Dodge"_action)
+                                        .then("Light"_action)
+                                        .then("Light"_action, 0.4f)
+                                        .then("Heavy"_action, 0.4f)));
+    MappingContext ctx("Combat");
+    ctx.map("Light"_action, InputSource::gamepadButton(GamepadButton::West));
+    ctx.map("Heavy"_action, InputSource::gamepadButton(GamepadButton::North));
+    ctx.map("Dodge"_action, InputSource::gamepadButton(GamepadButton::East));
+    sys.addMappingContext(ctx, 0);
+    VirtualDeviceBackend pads;
+    sys.addBackend(pads);
+    const DeviceId pad = pads.addGamepad(ControllerFamily::PlayStation);
+    sys.update(kDt);
+
+    auto press = [&](GamepadButton b, int gapFrames) {
+        pads.gamepadButton(pad, b, true);
+        sys.update(kDt);
+        const bool fired = sys.isTriggered("Finisher"_action);
+        pads.gamepadButton(pad, b, false);
+        frames(sys, gapFrames);
+        return fired;
+    };
+
+    CHECK(!press(GamepadButton::West, 5));
+    CHECK(sys.actionPhase("Finisher"_action) == ActionPhase::Ongoing);
+    CHECK(!press(GamepadButton::West, 5));
+    CHECK(press(GamepadButton::North, 5)); // L, L, H within delays
+    CHECK(sys.actionPhase("Finisher"_action) == ActionPhase::None);
+
+    // Too slow between steps.
+    CHECK(!press(GamepadButton::West, 5));
+    CHECK(!press(GamepadButton::West, 40));
+    CHECK(!press(GamepadButton::North, 5));
+
+    // Wrong order resets; the cancel action resets.
+    CHECK(!press(GamepadButton::West, 3));
+    CHECK(!press(GamepadButton::North, 3));
+    CHECK(!press(GamepadButton::West, 3));
+    CHECK(!press(GamepadButton::East, 3)); // Dodge cancels
+    CHECK(!press(GamepadButton::West, 3));
+    CHECK(!press(GamepadButton::West, 3));
+    CHECK(press(GamepadButton::North, 3));
+}
+
+TEST_CASE(actionLevelTriggersAndRuntimeEdits) {
+    InputSystem sys;
+    sys.registerAction(InputActionDesc::make("Charge", ValueType::Axis1D)
+                           .modifier(Modifier::deadZone(0.1f, 1.0f))
+                           .trigger(Trigger::hold(0.25f)));
+    MappingContext ctx("Ctx");
+    ctx.map("Charge"_action, InputSource::key(KeyCode::C));
+    sys.addMappingContext(ctx, 0);
+    sys.pushKey(KeyCode::C, true);
+    sys.update(kDt);
+    CHECK(sys.actionPhase("Charge"_action) == ActionPhase::Started);
+    CHECK(sys.actionValue("Charge"_action).x == 1.0f);
+    frames(sys, 14);
+    CHECK(sys.isTriggered("Charge"_action));
+    sys.pushKey(KeyCode::C, false);
+    sys.update(kDt);
+    CHECK(sys.wasCompleted("Charge"_action));
+
+    // Edits to an active context are picked up automatically (revision tracking).
+    const std::uint32_t rebuilds = sys.stats().rebuilds;
+    ctx.map("Charge"_action, InputSource::key(KeyCode::V));
+    sys.pushKey(KeyCode::V, true);
+    frames(sys, 16);
+    CHECK(sys.isTriggered("Charge"_action));
+    CHECK(sys.stats().rebuilds == rebuilds + 1);
+    InputSource sources[4];
+    CHECK_EQ(sys.findBindings(0, "Charge"_action, sources), 2u);
+    CHECK(sources[1] == InputSource::key(KeyCode::V));
+    CHECK_EQ(ctx.unmap("Charge"_action), 2u);
+    sys.update(kDt);
+    CHECK(sys.wasCompleted("Charge"_action));
+}
+
+TEST_CASE(mouseAndStickSources) {
+    InputSystem sys;
+    sys.registerAction(InputActionDesc::make("Look", ValueType::Axis2D));
+    sys.registerAction(InputActionDesc::make("Zoom", ValueType::Axis1D));
+    sys.registerAction(InputActionDesc::make("Fire", ValueType::Bool));
+    MappingContext ctx("Ctx");
+    ctx.map("Look"_action, InputSource::mouseDelta()).modifier(Modifier::sensitivity(0.1f, -0.1f));
+    ctx.map("Zoom"_action, InputSource::mouseAxis(MouseAxis::WheelY));
+    ctx.map("Fire"_action, InputSource::mouseButton(MouseButton::Left));
+    sys.addMappingContext(ctx, 0);
+
+    sys.pushMouseMotion(10.0f, 5.0f);
+    sys.pushMouseMotion(10.0f, 5.0f); // high-frequency events accumulate in the frame
+    sys.pushMouseWheel(0.0f, 2.0f);
+    sys.pushMouseButton(MouseButton::Left, true);
+    sys.update(kDt);
+    CHECK_NEAR(sys.actionValue("Look"_action).x, 2.0, 1e-5);
+    CHECK_NEAR(sys.actionValue("Look"_action).y, -1.0, 1e-5);
+    CHECK_NEAR(sys.actionValue("Zoom"_action).x, 2.0, 1e-6);
+    CHECK(sys.isTriggered("Fire"_action));
+    sys.update(kDt);
+    CHECK(sys.wasCompleted("Look"_action)); // deltas are per frame
+    CHECK(sys.isTriggered("Fire"_action));  // buttons are state
+    sys.pushMousePosition(320.0f, 200.0f);
+    sys.update(kDt);
+    CHECK_NEAR(sys.readSource(0, InputSource::mouseAxis(MouseAxis::PositionX)).x, 320.0, 1e-6);
+
+    // Gamepad stick with dead zone and triggers via half axes.
+    VirtualDeviceBackend pads;
+    sys.addBackend(pads);
+    const DeviceId pad = pads.addGamepad(ControllerFamily::Xbox);
+    sys.registerAction(InputActionDesc::make("Move", ValueType::Axis2D));
+    sys.registerAction(InputActionDesc::make("Accelerate", ValueType::Axis1D));
+    MappingContext gp("Gamepad");
+    gp.map("Move"_action, InputSource::gamepadStick(GamepadStick::Left)).modifier(Modifier::deadZone(0.2f, 1.0f));
+    gp.map("Accelerate"_action, InputSource::gamepadAxis(GamepadAxis::RightTrigger));
+    sys.addMappingContext(gp, 1);
+    pads.gamepadAxis(pad, GamepadAxis::LeftX, 0.15f);
+    sys.update(kDt);
+    CHECK(sys.actionPhase("Move"_action) == ActionPhase::None);
+    pads.gamepadAxis(pad, GamepadAxis::LeftX, 0.6f);
+    pads.gamepadAxis(pad, GamepadAxis::RightTrigger, 0.75f);
+    sys.update(kDt);
+    CHECK_NEAR(sys.actionValue("Move"_action).x, 0.5, 1e-6);
+    CHECK_NEAR(sys.actionValue("Accelerate"_action).x, 0.75, 1e-6);
+}
+
+TEST_CASE(zeroAllocationInUpdate) {
+    InputSystem sys;
+    VirtualDeviceBackend pads(8192);
+    sys.addBackend(pads);
+    const DeviceId pad = pads.addGamepad(ControllerFamily::PlayStation);
+    const DeviceId stick = pads.addJoystick(JoystickKind::FlightStick, 16, 64, 1);
+    for (int i = 0; i < 64; ++i) {
+        char name[32];
+        std::snprintf(name, sizeof(name), "Action%d", i);
+        InputActionDesc d = InputActionDesc::make(name, i % 3 == 0 ? ValueType::Axis2D : ValueType::Bool);
+        if (i % 5 == 0) {
+            d.trigger(Trigger::hold(0.2f));
+        }
+        if (i % 7 == 0) {
+            d.modifier(Modifier::smooth(0.05f));
+        }
+        sys.registerAction(d);
+    }
+    sys.registerAction(InputActionDesc::make("Combo", ValueType::Bool)
+                           .trigger(Trigger::combo().then(makeActionId("Action1")).then(makeActionId("Action2"))));
+    MappingContext ctx("Bench");
+    for (int i = 0; i < 64; ++i) {
+        char name[32];
+        std::snprintf(name, sizeof(name), "Action%d", i);
+        const ActionId id = makeActionId(name);
+        ctx.map(id, InputSource::key(static_cast<KeyCode>(4 + (i % 26))))
+            .modifier(Modifier::deadZone(0.1f, 1.0f))
+            .trigger(i % 2 ? Trigger::pressed() : Trigger::pulse(0.1f));
+        ctx.map(id, i % 3 == 0 ? InputSource::gamepadStick(GamepadStick::Left)
+                               : InputSource::gamepadButton(static_cast<GamepadButton>(i % 15)));
+        ctx.map(id, InputSource::joystickAxis(static_cast<std::uint8_t>(i % 16), AxisHalf::Positive));
+    }
+    ctx.map(makeActionId("Action3"), InputSource::key(KeyCode::LeftShift)).trigger(Trigger::chord(makeActionId("Action1")));
+    sys.addMappingContext(ctx, 0);
+    sys.addMappingContext(ctx, 0, 1); // same context, second player
+    frames(sys, 4);                   // warm-up: builds the flattened tables
+
+    cypylor_test::AllocationScope scope;
+    for (int f = 0; f < 2000; ++f) {
+        sys.pushKey(static_cast<KeyCode>(4 + (f % 26)), (f / 26) % 2 == 0);
+        sys.pushMouseMotion(1.0f, -1.0f);
+        sys.pushTouch(f % 20 == 0 ? TouchPhase::Down : (f % 20 == 10 ? TouchPhase::Up : TouchPhase::Move), 1,
+                      0.5f + 0.001f * static_cast<float>(f % 20), 0.5f);
+        pads.gamepadAxis(pad, GamepadAxis::LeftX, static_cast<float>((f % 50) - 25) / 25.0f);
+        pads.gamepadButton(pad, static_cast<GamepadButton>(f % 15), f % 2 == 0);
+        pads.joystickAxis(stick, static_cast<std::uint8_t>(f % 16), static_cast<float>(f % 10) / 10.0f);
+        sys.update(kDt);
+    }
+    const std::uint64_t allocations = scope.allocations();
+    std::printf("    allocations during 2000 updates: %llu\n", static_cast<unsigned long long>(allocations));
+    CHECK_EQ(allocations, 0u);
+    CHECK(sys.stats().activeBindings > 300u);
+    CHECK_EQ(sys.stats().droppedEvents, 0u);
+}
+
+TEST_CASE(backendLifetime) {
+    // Backend destroyed before the system: it detaches itself and its devices disconnect.
+    InputSystem sys;
+    {
+        VirtualDeviceBackend pads;
+        CHECK(sys.addBackend(pads).isOk());
+        CHECK(pads.host() == &sys);
+        pads.addGamepad(ControllerFamily::Xbox);
+        sys.update(kDt);
+        CHECK_EQ(sys.devices().connectedCount(DeviceKind::Gamepad), 1u);
+    }
+    sys.update(kDt);
+    CHECK_EQ(sys.devices().connectedCount(DeviceKind::Gamepad), 0u);
+
+    // System destroyed before the backend: the backend is shut down and can be reused.
+    VirtualDeviceBackend pads;
+    {
+        InputSystem first;
+        CHECK(first.addBackend(pads).isOk());
+        InputSystem other;
+        CHECK(other.addBackend(pads).code() == StatusCode::AlreadyExists);
+    }
+    CHECK(!pads.initialized());
+    CHECK(pads.host() == nullptr);
+    InputSystem second;
+    CHECK(second.addBackend(pads).isOk());
+    second.removeBackend(pads);
+    CHECK(pads.host() == nullptr);
+}
+
+int main() {
+    RUN_TEST(downTriggerPhases);
+    RUN_TEST(wasdCompositeAndAccumulation);
+    RUN_TEST(modifiers);
+    RUN_TEST(timedTriggers);
+    RUN_TEST(contextPriorityAndConsumption);
+    RUN_TEST(chordsAndBlockers);
+    RUN_TEST(combos);
+    RUN_TEST(actionLevelTriggersAndRuntimeEdits);
+    RUN_TEST(mouseAndStickSources);
+    RUN_TEST(zeroAllocationInUpdate);
+    RUN_TEST(backendLifetime);
+    return cypylor_test::finish("EnhancedInputRegression");
+}

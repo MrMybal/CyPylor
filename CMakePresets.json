@@ -1,0 +1,98 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "installDir": "${sourceDir}/build/install",
+      "cacheVariables": {
+        "CYPYLOR_BUILD_TESTS": "ON",
+        "CYPYLOR_BUILD_EXAMPLES": "ON",
+        "CYPYLOR_WARNINGS_AS_ERRORS": "ON",
+        "CYPYLOR_SDL3_SOURCE_DIR": "${sourceDir}/../third_party/SDL3"
+      }
+    },
+    {
+      "name": "windows-msvc-release",
+      "displayName": "Windows MSVC x64 (Core + Sdl3Devices + tests + examples)",
+      "inherits": "base",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64"
+    },
+    {
+      "name": "windows-msvc-core",
+      "displayName": "Windows MSVC x64 (Core only, no SDL3, headless)",
+      "inherits": "windows-msvc-release",
+      "cacheVariables": {
+        "CYPYLOR_WITH_SDL3": "OFF"
+      }
+    },
+    {
+      "name": "windows-msvc-measure",
+      "displayName": "Windows MSVC x64 + Measurements",
+      "inherits": "windows-msvc-release",
+      "cacheVariables": {
+        "CYPYLOR_BUILD_MEASUREMENTS": "ON"
+      }
+    },
+    {
+      "name": "windows-msvc-asan",
+      "displayName": "Windows MSVC x64 Debug + AddressSanitizer",
+      "inherits": "windows-msvc-release",
+      "cacheVariables": {
+        "CYPYLOR_SANITIZE_ADDRESS": "ON",
+        "CYPYLOR_BUILD_EXAMPLES": "OFF"
+      }
+    },
+    {
+      "name": "windows-msvc-cyslyn",
+      "displayName": "Windows MSVC x64 + CyPylor::CySlynBridge (needs CySlyn/build/install)",
+      "inherits": "windows-msvc-release",
+      "cacheVariables": {
+        "CYPYLOR_ENABLE_CYSLYN": "ON"
+      }
+    },
+    {
+      "name": "unix-release",
+      "displayName": "Linux / macOS Release (Ninja)",
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "unix-asan",
+      "displayName": "Linux / macOS Debug + ASan/UBSan (Ninja)",
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CYPYLOR_SANITIZE_ADDRESS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "windows-msvc-release", "configurePreset": "windows-msvc-release", "configuration": "Release" },
+    { "name": "windows-msvc-core", "configurePreset": "windows-msvc-core", "configuration": "Release" },
+    { "name": "windows-msvc-measure", "configurePreset": "windows-msvc-measure", "configuration": "Release" },
+    { "name": "windows-msvc-asan", "configurePreset": "windows-msvc-asan", "configuration": "Debug" },
+    { "name": "windows-msvc-cyslyn", "configurePreset": "windows-msvc-cyslyn", "configuration": "Release" },
+    { "name": "unix-release", "configurePreset": "unix-release" },
+    { "name": "unix-asan", "configurePreset": "unix-asan" }
+  ],
+  "testPresets": [
+    { "name": "windows-msvc-release", "configurePreset": "windows-msvc-release", "configuration": "Release", "output": { "outputOnFailure": true } },
+    { "name": "windows-msvc-core", "configurePreset": "windows-msvc-core", "configuration": "Release", "output": { "outputOnFailure": true } },
+    { "name": "windows-msvc-measure", "configurePreset": "windows-msvc-measure", "configuration": "Release", "output": { "outputOnFailure": true, "verbosity": "verbose" } },
+    { "name": "windows-msvc-asan", "configurePreset": "windows-msvc-asan", "configuration": "Debug", "output": { "outputOnFailure": true } },
+    { "name": "unix-release", "configurePreset": "unix-release", "output": { "outputOnFailure": true } },
+    { "name": "unix-asan", "configurePreset": "unix-asan", "output": { "outputOnFailure": true } }
+  ]
+}

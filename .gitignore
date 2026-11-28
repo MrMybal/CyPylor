@@ -1,0 +1,36 @@
+build/
+out/
+.vs/
+.vscode/
+.cache/
+*.user
+*.pdb
+*.ilk
+*.obj
+*.o
+*.a
+*.lib
+*.exe
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Vendored SDL3 sources are resolved locally (CYPYLOR_SDL3_SOURCE_DIR or third_party/sdl3/)
+third_party/sdl3/
+
+# Local credentials, tooling and authoring records
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+.codex/
+.agents/
+.aws/
+node_modules/
+.CyDocBuild/internal/
+.CyDocBuild/.cache/
+.CyDocBuild/*.tgz

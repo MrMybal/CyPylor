@@ -1,0 +1,149 @@
+// CyPylor - Jalon 3: CySlyn bridge (window input -> InputSystem): HID scancodes, repeats, focus
+// loss, mouse, 64-bit touch ids, zero allocation.
+// Copyright (c) 2026 MrMybal CyberAlien - MIT License
+#include "support/AllocationTracker.h"
+#include "support/TestHarness.h"
+
+#include "cypylor/CyPylor.h"
+#include "cypylor/bridge/CySlynBridge.h"
+
+using namespace cypylor;
+using namespace cypylor::bridge;
+using namespace cypylor::literals;
+
+namespace {
+constexpr float kDt = 1.0f / 60.0f;
+
+struct Fixture {
+    InputSystem sys;
+    MappingContext ctx{"Desktop"};
+    Fixture() {
+        sys.registerAction(InputActionDesc::make("Jump", ValueType::Bool));
+        sys.registerAction(InputActionDesc::make("Charge", ValueType::Bool).trigger(Trigger::pressed()));
+        sys.registerAction(InputActionDesc::make("Look", ValueType::Axis2D));
+        sys.registerAction(InputActionDesc::make("Fire", ValueType::Bool));
+        sys.registerAction(InputActionDesc::make("Zoom", ValueType::Axis1D));
+        sys.registerAction(InputActionDesc::make("Pinch", ValueType::Axis1D));
+        ctx.map("Jump"_action, InputSource::key(KeyCode::Space));
+        ctx.map("Charge"_action, InputSource::key(KeyCode::E));
+        ctx.map("Look"_action, InputSource::mouseDelta());
+        ctx.map("Fire"_action, InputSource::mouseButton(MouseButton::Left));
+        ctx.map("Zoom"_action, InputSource::mouseAxis(MouseAxis::WheelY));
+        ctx.map("Pinch"_action, InputSource::gesture(GestureType::Pinch));
+        sys.addMappingContext(ctx, 0);
+    }
+};
+} // namespace
+
+TEST_CASE(keyboardAndRepeats) {
+    Fixture f;
+    CySlynBridge bridge(f.sys);
+    bridge.onKey(44 /* HID Space */, true);
+    f.sys.update(kDt);
+    CHECK(f.sys.isTriggered("Jump"_action));
+
+    // Auto-repeat must not re-trigger a Pressed action.
+    bridge.onKey(8 /* HID E */, true);
+    f.sys.update(kDt);
+    CHECK(f.sys.isTriggered("Charge"_action));
+    for (int i = 0; i < 5; ++i) {
+        bridge.onKey(8, true, true);
+        f.sys.update(kDt);
+        CHECK(!f.sys.isTriggered("Charge"_action));
+    }
+    CHECK_EQ(bridge.stats().ignoredRepeats, 5u);
+    bridge.onKey(8, false);
+    bridge.onKey(0, true);   // invalid scancodes are ignored
+    bridge.onKey(600, true);
+    f.sys.update(kDt);
+}
+
+TEST_CASE(focusLossReleasesEverything) {
+    Fixture f;
+    CySlynBridge bridge(f.sys);
+    bridge.onKey(44, true);
+    bridge.onMouseButton(1, true);
+    bridge.onTouch(TouchPhase::Down, 0xDEADBEEFCAFEull, 0.5f, 0.5f);
+    f.sys.update(kDt);
+    CHECK(f.sys.isTriggered("Jump"_action));
+    CHECK(f.sys.isTriggered("Fire"_action));
+
+    bridge.onFocusChanged(false); // Alt+Tab: the OS will never send the key-up
+    f.sys.update(kDt);
+    CHECK(f.sys.wasCompleted("Jump"_action));
+    CHECK(f.sys.wasCompleted("Fire"_action));
+    CHECK(!bridge.focused());
+    CHECK_EQ(bridge.stats().focusReleases, 1u);
+
+    bridge.onKey(44, true); // ignored while unfocused
+    f.sys.update(kDt);
+    CHECK(!f.sys.isTriggered("Jump"_action));
+    CHECK_EQ(bridge.stats().ignoredUnfocused, 1u);
+
+    WindowInputEvent gained;
+    gained.type = WindowInputType::FocusGained;
+    bridge.dispatch(gained);
+    bridge.onKey(44, true);
+    f.sys.update(kDt);
+    CHECK(f.sys.isTriggered("Jump"_action));
+}
+
+TEST_CASE(mouseAndTouch) {
+    Fixture f;
+    CySlynBridge bridge(f.sys);
+    const WindowInputEvent events[] = {
+        {WindowInputType::MouseMotion, false, false, 0, 0, TouchPhase::Down, 0, 100.0f, 50.0f, 4.0f, -2.0f, 1.0f},
+        {WindowInputType::MouseMotion, false, false, 0, 0, TouchPhase::Down, 0, 104.0f, 48.0f, 4.0f, -2.0f, 1.0f},
+        {WindowInputType::MouseWheel, false, false, 0, 0, TouchPhase::Down, 0, 0.0f, 0.0f, 0.0f, 3.0f, 1.0f},
+        {WindowInputType::MouseButton, true, false, 1, 0, TouchPhase::Down, 0, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
+    };
+    CHECK_EQ(bridge.dispatch(events), 4u);
+    f.sys.update(kDt);
+    CHECK_NEAR(f.sys.actionValue("Look"_action).x, 8.0, 1e-6);
+    CHECK_NEAR(f.sys.actionValue("Look"_action).y, -4.0, 1e-6);
+    CHECK_NEAR(f.sys.actionValue("Zoom"_action).x, 3.0, 1e-6);
+    CHECK(f.sys.isTriggered("Fire"_action));
+    CHECK_NEAR(f.sys.readSource(0, InputSource::mouseAxis(MouseAxis::PositionX)).x, 104.0, 1e-6);
+
+    // Two 64-bit OS finger ids -> pinch.
+    const std::uint64_t a = 0x1000000000000001ull;
+    const std::uint64_t b = 0x2000000000000002ull;
+    bridge.onTouch(TouchPhase::Down, a, 0.4f, 0.5f);
+    bridge.onTouch(TouchPhase::Down, b, 0.6f, 0.5f);
+    f.sys.update(kDt);
+    bridge.onTouch(TouchPhase::Move, a, 0.35f, 0.5f);
+    bridge.onTouch(TouchPhase::Move, b, 0.65f, 0.5f);
+    f.sys.update(kDt);
+    CHECK_NEAR(f.sys.actionValue("Pinch"_action).x, 0.5, 1e-5);
+    bridge.onTouch(TouchPhase::Up, a, 0.35f, 0.5f);
+    bridge.onTouch(TouchPhase::Up, b, 0.65f, 0.5f);
+    bridge.onTouch(TouchPhase::Move, a, 0.1f, 0.1f); // unknown finger after release: ignored
+    f.sys.update(kDt);
+}
+
+TEST_CASE(bridgeDoesNotAllocate) {
+    Fixture f;
+    CySlynBridge bridge(f.sys);
+    f.sys.update(kDt);
+    cypylor_test::AllocationScope scope;
+    for (int i = 0; i < 1000; ++i) {
+        bridge.onKey(static_cast<std::uint16_t>(4 + i % 26), (i & 1) == 0, (i % 7) == 0);
+        bridge.onMouseMotion(static_cast<float>(i), 10.0f, 1.0f, -1.0f);
+        bridge.onTouch(i % 10 == 0 ? TouchPhase::Down : (i % 10 == 9 ? TouchPhase::Up : TouchPhase::Move),
+                       0xABCDEF0000ull + static_cast<std::uint64_t>(i / 10), 0.5f, 0.5f);
+        if (i % 100 == 50) {
+            bridge.onFocusChanged(false);
+            bridge.onFocusChanged(true);
+        }
+        f.sys.update(kDt);
+    }
+    CHECK_EQ(scope.allocations(), 0u);
+}
+
+int main() {
+    RUN_TEST(keyboardAndRepeats);
+    RUN_TEST(focusLossReleasesEverything);
+    RUN_TEST(mouseAndTouch);
+    RUN_TEST(bridgeDoesNotAllocate);
+    return cypylor_test::finish("CySlynBridgeRegression");
+}
