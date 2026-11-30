@@ -5,6 +5,15 @@
 CyPylor is released under the **MIT License** — Copyright (c) 2026 MrMybal CyberAlien.
 See [`LICENSE`](../LICENSE).
 
+## Cyngine components
+
+| Component | Used by | License | Linkage |
+| --- | --- | --- | --- |
+| CySkalyr 0.6 | `CyPylor::Core` | MIT | public (its types are part of CyPylor's API), static or shared |
+| CySokl 0.2 | through CySkalyr | MIT | static or shared, one copy per process |
+
+Their license texts ship with their own packages.
+
 ## Third-party components
 
 | Component | Used by | License | Linkage | Notice |
@@ -12,7 +21,7 @@ See [`LICENSE`](../LICENSE).
 | SDL3 | `CyPylor::Sdl3Devices` only | zlib | static, private (`SDL3::SDL3-static`), never exposed by `include/cypylor/` | [`third_party/licenses/SDL3-zlib.txt`](../third_party/licenses/SDL3-zlib.txt) |
 | OpenXR headers (Khronos) | `CyPylor::OpenXr` only, opt-in | Apache-2.0 OR MIT | build-time headers only (private); no loader linked, nothing redistributed by CyPylor | upstream `KhronosGroup/OpenXR-SDK` |
 
-`CyPylor::Core` has **no third-party dependency** (C++20 standard library only).
+`CyPylor::Core` has **no third-party dependency** (C++20 standard library, CySkalyr and CySokl).
 
 ### What the zlib license asks of you
 

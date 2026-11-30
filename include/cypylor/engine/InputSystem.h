@@ -99,7 +99,7 @@ public:
     void pushMouseWheel(float x, float y, DeviceId device = kBuiltinMouse) noexcept;
     void pushGamepadButton(DeviceId device, GamepadButton button, bool down) noexcept;
     void pushGamepadAxis(DeviceId device, GamepadAxis axis, float value) noexcept;
-    void pushGamepadSensor(DeviceId device, GamepadSensor sensor, Vec3 value) noexcept;
+    void pushGamepadSensor(DeviceId device, GamepadSensor sensor, cyskalyr::Vec3 value) noexcept;
     void pushGamepadTouchpad(DeviceId device, std::uint8_t finger, bool down, float x, float y,
                              float pressure) noexcept;
     void pushJoystickAxis(DeviceId device, std::uint8_t axis, float value) noexcept;

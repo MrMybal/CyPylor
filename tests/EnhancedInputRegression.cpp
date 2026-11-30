@@ -6,6 +6,12 @@
 
 #include "cypylor/CyPylor.h"
 
+#include <cyskalyr/core/Math.h>
+
+#include <bit>
+#include <cstdint>
+#include <limits>
+
 using namespace cypylor;
 using namespace cypylor::literals;
 
@@ -164,6 +170,54 @@ TEST_CASE(modifiers) {
     }
     CHECK(monotonic);
     CHECK(r.x > 0.99f && r.x <= 1.0f);
+}
+
+// The memo of ModifierState (pow per component, Smooth's exp) must give the bits that computing
+// again gives, whatever the sequence: repeated, changed, signed-zero and NaN inputs, a changed
+// exponent or dt, a state that served another modifier type.
+TEST_CASE(modifierMemoIsExact) {
+    const auto bits = [](float f) { return std::bit_cast<std::uint32_t>(f); };
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const float inputs[] = {0.6f, 0.6f, 0.6f, -0.6f, 0.0f, -0.0f, -0.0f, 0.0f, 1.0f, nan, nan, 0.25f, 0.25f};
+    const Modifier curves[] = {Modifier::responseCurve(1.5f, 2.5f, 0.7f), Modifier::responseCurve(1.5f, 2.5f, 0.7f),
+                               Modifier::responseCurve(3.0f, 1.0f, 0.5f)};
+    ModifierState memo;
+    bool same = true;
+    for (const Modifier& curve : curves) {
+        for (const float x : inputs) {
+            const InputValue in = InputValue::fromAxis3D(x, -x, 0.5f * x);
+            ModifierState fresh;
+            const InputValue expected = applyModifier(curve, fresh, in, kDt);
+            const InputValue got = applyModifier(curve, memo, in, kDt);
+            same &= bits(got.x) == bits(expected.x) && bits(got.y) == bits(expected.y) &&
+                    bits(got.z) == bits(expected.z);
+        }
+    }
+    CHECK(same);
+
+    // Smooth: same bits as the formula evaluated every frame, through dt and time-constant changes,
+    // on a state that held a ResponseCurve memo first.
+    float s = 0.0f;
+    bool smoothSame = true;
+    const float dts[] = {kDt, kDt, kDt, 1.0f / 120.0f, 1.0f / 120.0f, kDt, 0.0f, kDt};
+    const float taus[] = {0.05f, 0.05f, 0.1f};
+    (void)applyModifier(Modifier::smooth(taus[0]), memo, InputValue::fromAxis1D(s), kDt); // initializes
+    int frame = 0;
+    for (const float tau : taus) {
+        for (const float dt : dts) {
+            const float target = (frame++ % 3 == 0) ? 1.0f : -0.5f;
+            const float alpha = (tau > 0.0f && dt > 0.0f) ? 1.0f - cyskalyr::exp(-dt / tau) : 1.0f;
+            s += (target - s) * alpha;
+            const InputValue got = applyModifier(Modifier::smooth(tau), memo, InputValue::fromAxis1D(target), dt);
+            smoothSame &= bits(got.x) == bits(s);
+        }
+    }
+    CHECK(smoothSame);
+    // ...and a ResponseCurve after Smooth on the same state recomputes instead of reusing Smooth's memo.
+    ModifierState fresh;
+    const InputValue in = InputValue::fromAxis1D(kDt);
+    CHECK(bits(applyModifier(Modifier::responseCurve(0.05f), memo, in, kDt).x) ==
+          bits(applyModifier(Modifier::responseCurve(0.05f), fresh, in, kDt).x));
 }
 
 TEST_CASE(timedTriggers) {
@@ -591,6 +645,7 @@ int main() {
     RUN_TEST(downTriggerPhases);
     RUN_TEST(wasdCompositeAndAccumulation);
     RUN_TEST(modifiers);
+    RUN_TEST(modifierMemoIsExact);
     RUN_TEST(timedTriggers);
     RUN_TEST(contextPriorityAndConsumption);
     RUN_TEST(chordsAndBlockers);

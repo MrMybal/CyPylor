@@ -12,6 +12,8 @@
 #include <type_traits>
 #include <vector>
 
+#include <cyskalyr/conventions/CoordinateSystems.h>
+
 namespace cypylor {
 
 namespace {
@@ -290,8 +292,13 @@ struct OpenXrInputSource::Impl {
         }
         constexpr XrSpaceLocationFlags kValid = XR_SPACE_LOCATION_POSITION_VALID_BIT | XR_SPACE_LOCATION_ORIENTATION_VALID_BIT;
         out.valid = (loc.locationFlags & kValid) == kValid;
-        out.position = Vec3{loc.pose.position.x, loc.pose.position.y, loc.pose.position.z};
-        out.orientation = Quat{loc.pose.orientation.x, loc.pose.orientation.y, loc.pose.orientation.z, loc.pose.orientation.w};
+        // OpenXR poses are right-handed (+X right, +Y up, -Z forward) in metres: converted once,
+        // here, to Cyngine's frame in centimetres.
+        out.position = cyskalyr::pointFromFrame(
+            cyskalyr::kOpenXrFrame, cyskalyr::Vec3{loc.pose.position.x, loc.pose.position.y, loc.pose.position.z});
+        out.orientation = cyskalyr::rotationFromFrame(
+            cyskalyr::kOpenXrFrame, cyskalyr::Quat{loc.pose.orientation.x, loc.pose.orientation.y,
+                                                   loc.pose.orientation.z, loc.pose.orientation.w});
     }
 };
 

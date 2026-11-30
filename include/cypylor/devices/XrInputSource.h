@@ -42,18 +42,22 @@ inline constexpr std::uint8_t kXrButtonCount = static_cast<std::uint8_t>(XrButto
 
 enum class XrPoseKind : std::uint8_t { Grip = 0, Aim = 1 };
 
+/// Pose in Cyngine's frame (left-handed, +X forward, +Y right, +Z up), position in centimetres,
+/// relative to the XR reference space (tracking space, a few metres across: f32 is enough; the
+/// application places that space in the world). Members are ordered from the most aligned
+/// (cyskalyr::Quat, 16 bytes) to the least.
 struct XrPose {
-    Vec3 position{};
-    Quat orientation{};
+    cyskalyr::Quat orientation{};
+    cyskalyr::Vec3 position{};
     bool valid = false;
 };
 
 struct XrControllerState {
-    bool active = false;
-    std::array<float, kXrAxisCount> axes{};
-    std::uint32_t buttons = 0; ///< bit per XrButton
     XrPose grip{};
     XrPose aim{};
+    std::array<float, kXrAxisCount> axes{};
+    std::uint32_t buttons = 0; ///< bit per XrButton
+    bool active = false;
 };
 
 struct XrHapticRequest {

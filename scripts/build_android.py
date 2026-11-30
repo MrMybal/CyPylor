@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cross-compile CyPylor for Android with the NDK's CMake toolchain (Ninja).
 
-  python scripts/build_android.py                       # arm64-v8a, API 26, Core + Sdl3Devices
+  python scripts/build_android.py                       # arm64-v8a, API 28, Core + Sdl3Devices
   python scripts/build_android.py --abi x86_64 --no-sdl3
   python scripts/build_android.py --ndk <NDK>
 
@@ -16,6 +16,7 @@ import os
 import sys
 from pathlib import Path
 
+from _deps import dependency_prefixes
 from _tools import ROOT, build_parallel_args, find_tool, run
 
 
@@ -43,7 +44,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build CyPylor for Android")
     parser.add_argument("--ndk", default="")
     parser.add_argument("--abi", default="arm64-v8a", choices=["arm64-v8a", "armeabi-v7a", "x86_64", "x86"])
-    parser.add_argument("--api", default="26")
+    parser.add_argument("--api", default="28")  # the API level of the CySkalyr / CySokl Android packages
     parser.add_argument("--config", default="Release")
     parser.add_argument("--sdl3-dir", default=str(ROOT.parent / "third_party" / "SDL3"))
     parser.add_argument("--no-sdl3", action="store_true")
@@ -54,12 +55,17 @@ def main() -> int:
     ninja = find_tool("ninja")
     build_dir = ROOT / "build" / f"android-{args.abi}"
     print(f"[build_android.py] NDK {ndk}")
+    deps = dependency_prefixes(android_abi=args.abi)
     configure = [
         cmake, "-S", ROOT, "-B", build_dir, "-G", "Ninja",
         f"-DCMAKE_MAKE_PROGRAM={ninja}",
         f"-DCMAKE_TOOLCHAIN_FILE={ndk / 'build' / 'cmake' / 'android.toolchain.cmake'}",
         f"-DANDROID_ABI={args.abi}",
         f"-DANDROID_PLATFORM=android-{args.api}",
+        # The NDK toolchain searches packages under its sysroot only: point at the package
+        # directories themselves (CySkalyr's config finds CySokl through CySokl_DIR).
+        f"-DCySkalyr_DIR={(deps[0] / 'lib' / 'cmake' / 'CySkalyr').as_posix()}",
+        f"-DCySokl_DIR={(deps[1] / 'lib' / 'cmake' / 'CySokl').as_posix()}",
         "-DANDROID_STL=c++_static",
         f"-DCMAKE_BUILD_TYPE={args.config}",
         "-DCYPYLOR_BUILD_TESTS=ON",

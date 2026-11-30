@@ -5,7 +5,7 @@ description: Retrouvez la licence CyPylor et les notices des composants optionne
 section: Référence
 parent: overview
 order: 9
-sourceRevision: 1
+sourceRevision: 2
 previous: troubleshooting
 next:
 ---
@@ -21,13 +21,14 @@ l'installation CMake sous `share/doc/CyPylor/LICENSE`.
 
 | Bibliothèque · sources | Licence · texte | Utilisation / périmètre |
 | --- | --- | --- |
+| CySkalyr 0.6, CySokl 0.2 (Cyngine) | MIT ; texte livré avec leurs paquets | Bibliothèques de maths et de support ; liées par Core, types dans l'API publique |
 | [SDL3](https://github.com/libsdl-org/SDL) | zlib ; `third_party/licenses/SDL3-zlib.txt` | Dépendance native optionnelle de Sdl3Devices ; liée en privé |
 | [CyDoc 0.2.0](https://github.com/MrMybal/CyDoc) | MIT ; `DocData/licenses/CyDoc-MIT.txt` | Exécution du lecteur et génération de documentation |
 | [marked](https://github.com/markedjs/marked) | MIT | Compilation Markdown pendant la génération de documentation |
 | [PrismJS](https://github.com/PrismJS/prism) | MIT | Coloration du code pendant la génération de documentation |
 | [esbuild](https://github.com/evanw/esbuild) | MIT | Assemblage de la documentation pendant sa génération |
 
-Core n'a aucune dépendance tierce à l'exécution. La notice SDL3 est installée sous
+Core n'a aucune dépendance tierce à l'exécution ; il lie les bibliothèques Cyngine CySkalyr et CySokl. La notice SDL3 est installée sous
 `share/doc/CyPylor/licenses/`. Préservez les textes des licences tierces lors de
 la distribution des logiciels correspondants. Ne revendiquez pas la création de
 SDL3 et signalez clairement les sources SDL3 modifiées lorsque vous les

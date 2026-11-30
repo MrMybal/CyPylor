@@ -5,7 +5,7 @@ description: Retrouvez les en-têtes publics, les signatures courantes et les co
 section: Référence
 parent: overview
 order: 7
-sourceRevision: 1
+sourceRevision: 2
 kind: api
 previous: integration
 next: troubleshooting
@@ -14,7 +14,8 @@ next: troubleshooting
 ## En-têtes et responsabilités {#headers}
 
 Tous les noms appartiennent à `cypylor`, les littéraux d'identifiant à
-`cypylor::literals`. `<cypylor/CyPylor.h>` regroupe Core. Incluez explicitement
+`cypylor::literals`. Les vecteurs et rotations de l'API sont ceux de CySkalyr
+(`cyskalyr::Vec2`, `cyskalyr::Vec3`, `cyskalyr::Quat`), sans alias CyPylor. `<cypylor/CyPylor.h>` regroupe Core. Incluez explicitement
 les en-têtes des backends et du bridge optionnels.
 
 | Include sous `cypylor/` | Interfaces publiques |

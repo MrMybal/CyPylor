@@ -6,6 +6,12 @@ set(CyPylor_HAS_SDL3_DEVICES @CYPYLOR_HAS_SDL3_DEVICES@)
 set(CyPylor_HAS_CYSLYN_BRIDGE @CYPYLOR_HAS_CYSLYN_BRIDGE@)
 set(CyPylor_HAS_OPENXR @CYPYLOR_HAS_OPENXR@)  # headers were build-time only: nothing to find
 
+# CyPylor::Core links CySkalyr::CySkalyr (which finds CySokl itself). Give the CySkalyr / CySokl
+# prefixes in CMAKE_PREFIX_PATH: the same linkage (static or shared) CyPylor was built with.
+if(NOT TARGET CySkalyr::CySkalyr)
+    find_dependency(CySkalyr @CySkalyr_VERSION_MAJOR@.@CySkalyr_VERSION_MINOR@ CONFIG)
+endif()
+
 if(CyPylor_HAS_SDL3_DEVICES AND NOT TARGET SDL3::SDL3-static AND NOT TARGET SDL3::SDL3)
     # SDL3 is a private (link-only) dependency of the static CyPylor::Sdl3Devices library.
     find_dependency(SDL3 CONFIG HINTS "${PACKAGE_PREFIX_DIR}")

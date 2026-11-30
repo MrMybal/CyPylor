@@ -2,7 +2,7 @@
 // Copyright (c) 2026 MrMybal CyberAlien - MIT License
 #include "cypylor/devices/Haptics.h"
 
-#include <cmath>
+#include <cyskalyr/core/Scalar.h>
 
 namespace cypylor {
 
@@ -14,7 +14,7 @@ std::uint8_t toByte(float unit) noexcept {
     if (unit >= 1.0f) {
         return 255;
     }
-    return static_cast<std::uint8_t>(std::lround(unit * 255.0f));
+    return static_cast<std::uint8_t>(cyskalyr::roundToInt(unit * 255.0f));
 }
 std::uint8_t toHz(float hz) noexcept {
     if (!(hz > 0.0f)) {
@@ -23,7 +23,7 @@ std::uint8_t toHz(float hz) noexcept {
     if (hz >= 255.0f) {
         return 255;
     }
-    return static_cast<std::uint8_t>(std::lround(hz));
+    return static_cast<std::uint8_t>(cyskalyr::roundToInt(hz));
 }
 } // namespace
 

@@ -4,11 +4,11 @@ title: CyPylor
 description: Turn device input into gameplay actions with the CyPylor C++20 library.
 section: Manual
 order: 0
-revision: 1
+revision: 2
 next: installation
 ---
 
-CyPylor 0.1.0 is the standalone Enhanced Input library of Cyngine. It evaluates
+CyPylor 0.2.0 is the standalone Enhanced Input library of Cyngine. It evaluates
 keyboard, mouse, controller, touch and XR input without owning a window. Use it in
 a game loop, engine, editor or headless application.
 
@@ -36,11 +36,29 @@ consume a key before the underlying gameplay context receives it.
 
 | Target | Use |
 | --- | --- |
-| `CyPylor::Core` | Device model, actions, gestures, rebinding, prompts, replay and virtual input; standard C++20 only |
+| `CyPylor::Core` | Device model, actions, gestures, rebinding, prompts, replay and virtual input; C++20 on CySkalyr (Cyngine's maths library) |
 | `CyPylor::Sdl3Devices` | Optional hardware controller/HOTAS backend, with SDL3 linked privately |
 | `CyPylor::CySlynBridge` | Optional forwarding adapter for a compatible CySlyn host |
 | `CyPylor::CyPylor` | Core plus Sdl3Devices when available |
 
-Public headers do not include SDL3. Hardware capabilities vary by device and
+Public headers do not include SDL3; they include CySkalyr, whose types are part of
+the API. Hardware capabilities vary by device and
 platform. The XR interface needs an application-provided OpenXR adapter. See
 [platform requirements](doc:installation#platforms) and [licensing](doc:licensing#components).
+
+## Coordinates and units {#units}
+
+CyPylor uses Cyngine's frame and units, the same in every Cyngine library: +X
+forward, +Y right, +Z up, left-handed, one unit is one centimetre. Vectors and
+rotations are CySkalyr's `cyskalyr::Vec2`, `cyskalyr::Vec3` and `cyskalyr::Quat`.
+Backends convert once, at the device boundary:
+
+| Value | Frame and unit |
+| --- | --- |
+| Gamepad gyroscope | rad/s about Cyngine's axes, left-handed rotation sense |
+| Gamepad accelerometer | cm/s², gravity included (about +981 on Z when held flat) |
+| XR poses | centimetres, relative to the XR reference space |
+| Touch positions | normalized [0, 1], y down: screen coordinates, not world positions |
+
+Elementary functions (`pow`, `exp`, `atan2`...) come from CySkalyr: they give the
+same bits on every platform, so a replay recorded on one platform checks on another.

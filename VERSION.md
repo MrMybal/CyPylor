@@ -1,5 +1,39 @@
 # CyPylor — Versions
 
+## 0.2.0 — 2026-11-30
+
+CyPylor now runs on **CySkalyr 0.6**, Cyngine's maths library (with CySokl 0.2), and
+uses Cyngine's frame and units everywhere. This release breaks source compatibility
+and the replay format.
+
+* **Dependency**: `CyPylor::Core` links `CySkalyr::CySkalyr` (static or shared);
+  the installed package finds it through `find_dependency`. SDL3 stays optional.
+* **One frame, one unit**: +X forward, +Y right, +Z up, left-handed, 1 unit = 1 cm.
+  Backends convert once at the device boundary: gamepad gyroscope in rad/s about
+  Cyngine's axes, accelerometer in cm/s² (about +981 on Z at rest), OpenXR poses in
+  centimetres in Cyngine's frame. Touch positions stay normalized screen coordinates.
+* **API**: `cypylor::Vec2`, `Vec3` and `Quat` are removed, without aliases; the API
+  uses `cyskalyr::Vec2`, `cyskalyr::Vec3` and `cyskalyr::Quat`. `XrPose` and
+  `XrControllerState` members are ordered from the most aligned to the least.
+  `InputValue::magnitude()` is `constexpr`. `ModifierState` gains an exact memo.
+* **Same bits everywhere**: `pow`, `exp`, `atan2` and the other elementary functions
+  come from CySkalyr. Response curves, smoothing, gestures, action-state hashes and
+  replays now give identical bits on Windows, Linux and Android (they differed with
+  each platform's C library). The `Clamp` modifier maps a NaN component to its
+  minimum and asserts `min <= max` in debug builds.
+* **Replay format `CYPR` v2**: v1 files (SDL / OpenXR axes, metres) are refused with
+  `VersionMismatch` and an explanatory message; record them again. Bindings formats
+  are unchanged (`CYPB` v1, `cypylor-bindings 1`).
+* **Performance**: response curves and smoothing reuse their last result when the
+  inputs are unchanged (exact memo, same bits). `update()` with 3 200 bindings:
+  about 124 µs on Windows (was 131–146 µs), 165 µs on Meta Quest 3.
+* **CyPylor::OpenXr** (opt-in, `CYPYLOR_ENABLE_OPENXR=ON`): `IXrInputSource` over
+  OpenXR actions with headers only, entry points resolved through the application's
+  `xrGetInstanceProcAddr`.
+* **Builds**: Linux validation (GCC 13.3, ASan/UBSan), `windows-msvc-shared` and
+  `unix-shared` presets, Android API 28 by default, `--shared` and `--asan` in
+  `scripts/build.py`, frozen result fingerprints (`cypylor_fingerprints` test).
+
 ## 0.1.0 — 2026-11-28
 
 First complete release (milestones 0 → 3 of `docs/ExecutionPlan.md`).
@@ -24,10 +58,15 @@ Binary formats: replay `CYPR` v1, bindings `CYPB` v1 / text `cypylor-bindings 1`
 
 ## Known limitations
 
-* Linux/macOS presets are provided; target validation remains to be performed.
+* Linux is validated with GCC 13.3 (Ubuntu 24.04 under WSL); macOS presets are
+  provided but not validated.
+* CySkalyr 0.6 and CySokl 0.2 packages must be built for the same platform (and, for
+  ASan or Debug builds on Windows, the same runtime); `scripts/_deps.py` builds those
+  variants into `build/deps`.
 * Android hardware input requires an APK with SDLActivity; shell-based Core
   execution does not validate Android controller input.
-* XR requires an application-provided `IXrInputSource` adapter to an OpenXR runtime.
+* XR uses the opt-in `CyPylor::OpenXr` adapter or an application-provided
+  `IXrInputSource`; the adapter is validated against a simulated runtime only.
 * CySlyn integration requires a compatible `CySlyn::Core` package and application
   event forwarding; no automatic event-queue attachment helper is shipped.
 * Hardware haptics, sensors and adaptive triggers depend on device capabilities.

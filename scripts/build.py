@@ -9,6 +9,7 @@ Examples:
 import argparse
 import sys
 
+from _deps import dependency_prefixes, prefix_path_arg
 from _tools import ROOT, build_parallel_args, default_preset, find_tool, run
 
 
@@ -21,10 +22,13 @@ def main() -> int:
     parser.add_argument("--install", action="store_true", help="install into build/install")
     parser.add_argument("--openxr-include", default="", help="enable CyPylor::OpenXr with this openxr/openxr.h directory")
     parser.add_argument("--prefix", default=str(ROOT / "build" / "install"))
+    parser.add_argument("--shared", action="store_true", help="link the shared CySkalyr / CySokl packages")
+    parser.add_argument("--asan", action="store_true", help="instrumented CySkalyr / CySokl (use with an asan preset)")
     args = parser.parse_args()
 
     cmake = find_tool("cmake")
-    configure = [cmake, "--preset", args.preset]
+    deps = dependency_prefixes(config=args.config, shared=args.shared, asan=args.asan)
+    configure = [cmake, "--preset", args.preset, prefix_path_arg(deps)]
     if args.sdl3_dir:
         configure.append(f"-DCYPYLOR_SDL3_SOURCE_DIR={args.sdl3_dir}")
     if args.openxr_include:

@@ -355,7 +355,7 @@ TEST_CASE(framesDriveInputSystem) {
     rt.value("thumbstick", XrHand::Left).v = XrVector2f{0.25f, -0.5f};
     rt.value("primary", XrHand::Right).b = true;
     XrPosef aim{};
-    aim.orientation = XrQuaternionf{0.0f, 0.0f, 0.0f, 1.0f};
+    aim.orientation = XrQuaternionf{0.0f, 0.70710678f, 0.0f, 0.70710678f}; // 90 deg about +Y up: turned left
     aim.position = XrVector3f{0.1f, 1.4f, -0.3f};
     rt.pose[rt.find("aim_pose")][1] = aim;
 
@@ -368,14 +368,23 @@ TEST_CASE(framesDriveInputSystem) {
     CHECK_NEAR(right.axes[static_cast<int>(XrAxis::Trigger)], 0.75, 1e-6);
     CHECK((right.buttons >> static_cast<int>(XrButton::Primary)) & 1u);
     CHECK(right.aim.valid);
-    CHECK_NEAR(right.aim.position.y, 1.4, 1e-6);
+    // OpenXR (+X right, +Y up, -Z forward, metres) -> Cyngine (+X forward, +Y right, +Z up, cm).
+    CHECK_NEAR(right.aim.position.x, 30.0, 1e-4);
+    CHECK_NEAR(right.aim.position.y, 10.0, 1e-4);
+    CHECK_NEAR(right.aim.position.z, 140.0, 1e-4);
+    // Turned left: about Cyngine's +Z up, negative in Cyngine's left-handed rotation sense.
+    CHECK_NEAR(right.aim.orientation.x, 0.0, 1e-6);
+    CHECK_NEAR(right.aim.orientation.y, 0.0, 1e-6);
+    CHECK_NEAR(right.aim.orientation.z, -0.70710678, 1e-6);
+    CHECK_NEAR(right.aim.orientation.w, 0.70710678, 1e-6);
+    CHECK_NEAR(cyskalyr::rotate(right.aim.orientation, cyskalyr::Vec3{1.0f, 0.0f, 0.0f}).y, -1.0, 1e-5); // forward -> left
 
     input.update(1.0f / 72.0f);
     CHECK_NEAR(input.actionValue("Grab"_action).x, 0.75, 1e-6);
     CHECK_NEAR(input.actionValue("Move"_action).x, 0.25, 1e-6);
     CHECK_NEAR(input.actionValue("Move"_action).y, -0.5, 1e-6);
     CHECK(input.isTriggered("Jump"_action));
-    CHECK_NEAR(input.actionValue("Point"_action).z, -0.3, 1e-6);
+    CHECK_NEAR(input.actionValue("Point"_action).x, 30.0, 1e-4);
 
     // Invalid tracking: the pose is reported invalid, the position source reads zero.
     rt.poseValid = false;

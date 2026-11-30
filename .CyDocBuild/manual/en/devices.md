@@ -5,7 +5,7 @@ description: Connect SDL3 hardware, assign players, read gestures and resolve UI
 section: Manual / Input
 parent: actions
 order: 3
-revision: 1
+revision: 2
 previous: actions
 next: rebinding
 ---
@@ -72,6 +72,8 @@ Status effect = input.setAdaptiveTriggers(0,
 Joystick sources support up to 16 axes, 128 buttons and four POV hats. Half axes
 split a bidirectional throttle into independent positive/negative controls.
 Gamepad sources expose gyro, accelerometer and touchpad fingers when supported.
+The gyroscope reads rad/s and the accelerometer cm/s², both in
+[Cyngine's frame](doc:overview#units).
 `GamepadHapticsAndHotas.cpp` demonstrates discovery and haptic requests.
 
 ## Touch and XR {#touch-xr}
@@ -83,5 +85,6 @@ gesture sources to actions.
 
 Implement `IXrInputSource` over the application's OpenXR runtime and call
 `attachXrSource()`. The interface supplies controller poses, buttons, axes and
-haptic requests. `VirtualXrInputSource` is available for synthetic input; CyPylor
-does not create an OpenXR instance or session.
+haptic requests, with poses in centimetres in [Cyngine's frame](doc:overview#units)
+relative to the XR reference space. `VirtualXrInputSource` is available for synthetic
+input; CyPylor does not create an OpenXR instance or session.

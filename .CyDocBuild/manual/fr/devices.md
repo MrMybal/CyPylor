@@ -5,7 +5,7 @@ description: Connectez le matériel SDL3, assignez les joueurs, lisez les gestes
 section: Manuel / Entrées
 parent: actions
 order: 3
-sourceRevision: 1
+sourceRevision: 2
 previous: actions
 next: rebinding
 ---
@@ -75,7 +75,9 @@ Status effect = input.setAdaptiveTriggers(0,
 Les sources joystick prennent en charge jusqu'à 16 axes, 128 boutons et quatre
 chapeaux POV. Les demi-axes séparent une manette des gaz bidirectionnelle en
 commandes positive/négative indépendantes. Les sources manette exposent gyroscope,
-accéléromètre et doigts du pavé tactile lorsque disponibles.
+accéléromètre et doigts du pavé tactile lorsque disponibles. Le gyroscope donne
+des rad/s et l'accéléromètre des cm/s², tous deux dans le
+[repère de Cyngine](doc:overview#units).
 `GamepadHapticsAndHotas.cpp` illustre la découverte et les requêtes haptiques.
 
 ## Tactile et XR {#touch-xr}
@@ -87,5 +89,7 @@ swipe, drag, pinch et rotation. Injectez les coordonnées normalisées via
 
 Implémentez `IXrInputSource` au-dessus du runtime OpenXR de l'application et
 appelez `attachXrSource()`. L'interface fournit poses des contrôleurs, boutons,
-axes et requêtes haptiques. `VirtualXrInputSource` permet les entrées synthétiques ;
+axes et requêtes haptiques, avec des poses en centimètres dans le
+[repère de Cyngine](doc:overview#units), relatives à l'espace de référence XR.
+`VirtualXrInputSource` permet les entrées synthétiques ;
 CyPylor ne crée ni instance ni session OpenXR.

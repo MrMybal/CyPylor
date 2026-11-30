@@ -5,7 +5,7 @@ description: Diagnostiquez les actions muettes, le matériel absent, les échecs
 section: Référence
 parent: overview
 order: 8
-sourceRevision: 1
+sourceRevision: 2
 previous: api
 next: licensing
 ---
@@ -23,6 +23,15 @@ Injectez une touche avec `pushKey()` pour séparer les problèmes de mapping et 
 matériel. Si cela fonctionne, examinez la transmission des événements par l'hôte.
 Le backend SDL3 pour manettes ne transmet pas les événements clavier/souris de
 la fenêtre.
+
+## CMake ne trouve pas CySkalyr {#cyskalyr}
+
+Ajoutez les préfixes d'installation de CySkalyr et de CySokl à `CMAKE_PREFIX_PATH`,
+ou définissez `CYSKALYR_PREFIX` / `CYSOKL_PREFIX` pour les scripts d'aide. CyPylor
+0.2 est compilée et validée avec CySkalyr 0.6 et CySokl 0.2. Pour Android, passez
+`CySkalyr_DIR` et `CySokl_DIR` (la chaîne du NDK ne cherche que dans son sysroot) ;
+`build_android.py` le fait. Un CySkalyr partagé sous Windows exige ses DLL à côté
+de l'exécutable.
 
 ## SDL3 ou une manette manque {#hardware}
 
@@ -51,8 +60,9 @@ Partez des mêmes actions, contextes, périphériques et état initial applicati
 Retirez les backends réels et répétez les changements de contexte aux mêmes ticks.
 Consultez `firstDivergentTick()` et comparez l'état applicatif à ce tick. Vérifiez
 `overflowed()` avant d'utiliser un enregistrement et traitez les erreurs de
-chargement ou de checksum. Un hachage d'entrée identique ne vérifie pas l'état
-indépendant de la simulation.
+chargement ou de checksum. Un `VersionMismatch` sur un enregistrement fait avec
+CyPylor 0.1 est attendu : enregistrez-le de nouveau. Un hachage d'entrée identique
+ne vérifie pas l'état indépendant de la simulation.
 
 ## Des événements sont perdus ou des commandes restent maintenues {#capacity}
 

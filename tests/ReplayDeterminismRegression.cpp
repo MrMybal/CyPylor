@@ -6,6 +6,9 @@
 
 #include "cypylor/CyPylor.h"
 
+#include <cysokl/types/Random.h>
+
+#include <string_view>
 #include <vector>
 
 using namespace cypylor;
@@ -16,15 +19,14 @@ namespace {
 constexpr float kDt = 1.0f / 60.0f;
 constexpr int kTicks = 5000;
 
-/// Deterministic PCG-like generator (no <random>: identical everywhere).
-struct Lcg {
-    std::uint64_t state;
-    std::uint32_t next() noexcept {
-        state = state * 6364136223846793005ull + 1442695040888963407ull;
-        return static_cast<std::uint32_t>(state >> 33);
-    }
-    float unit() noexcept { return static_cast<float>(next() % 2001u) / 1000.0f - 1.0f; }
-    bool chance(std::uint32_t percent) noexcept { return next() % 100u < percent; }
+/// Deterministic generator (cysokl::Pcg32, no <random>: identical everywhere). Draws are made one
+/// statement at a time: two draws in the same argument list would be unsequenced.
+struct Rng {
+    cysokl::Pcg32 gen;
+    explicit Rng(std::uint64_t seed) noexcept : gen(seed, 0) {}
+    std::uint32_t next() noexcept { return gen.nextU32(); }
+    float unit() noexcept { return static_cast<float>(gen.nextBounded(2001u)) / 1000.0f - 1.0f; }
+    bool chance(std::uint32_t percent) noexcept { return gen.nextBounded(100u) < percent; }
 };
 
 /// Same game setup for the recording and the replaying system.
@@ -81,7 +83,7 @@ struct Game {
 struct Producer {
     VirtualDeviceBackend pads{16384};
     VirtualXrInputSource xr;
-    Lcg rng{0xC0FFEEull};
+    Rng rng{0xC0FFEEull};
     DeviceId gamepads[4]{};
     DeviceId hotas{};
     bool vehicleOn = false;
@@ -122,17 +124,23 @@ struct Producer {
             }
         }
         if (rng.chance(30)) {
-            sys.pushMouseMotion(rng.unit() * 20.0f, rng.unit() * 20.0f);
+            const float dx = rng.unit() * 20.0f;
+            const float dy = rng.unit() * 20.0f;
+            sys.pushMouseMotion(dx, dy);
         }
         if (rng.chance(3)) {
             sys.pushMouseButton(MouseButton::Right, rng.chance(50));
         }
         for (const DeviceId g : gamepads) {
             if (rng.chance(20)) {
-                pads.gamepadAxis(g, static_cast<GamepadAxis>(rng.next() % kGamepadAxisCount), rng.unit());
+                const auto axis = static_cast<GamepadAxis>(rng.next() % kGamepadAxisCount);
+                const float value = rng.unit();
+                pads.gamepadAxis(g, axis, value);
             }
             if (rng.chance(5)) {
-                pads.gamepadButton(g, rng.chance(50) ? GamepadButton::South : GamepadButton::West, rng.chance(50));
+                const GamepadButton button = rng.chance(50) ? GamepadButton::South : GamepadButton::West;
+                const bool down = rng.chance(50);
+                pads.gamepadButton(g, button, down);
             }
         }
         if (rng.chance(15)) {
@@ -165,7 +173,7 @@ struct Producer {
         if (rng.chance(10)) {
             right.axes[static_cast<int>(XrAxis::Squeeze)] = (rng.unit() + 1.0f) * 0.5f;
             right.aim.valid = true;
-            right.aim.position = Vec3{rng.unit(), 1.5f, rng.unit()};
+            right.aim.position = cyskalyr::Vec3{rng.unit() * 50.0f, rng.unit() * 50.0f, 150.0f}; // cm
         }
     }
 };
@@ -269,6 +277,26 @@ TEST_CASE(recordAndReplayBitExact) {
     CHECK(divergence > 0);
     std::printf("    tampered event %zu -> divergence detected at tick %lld\n", target,
                 static_cast<long long>(divergence));
+
+    // Format version: 2 is written; 1 (CyPylor 0.1: SDL / OpenXR axes, metres) is refused with a
+    // message that says why, as is any unknown version. The checksum is fixed up so that the
+    // version check itself is reached.
+    CHECK(blob[4] == kReplayFormatVersion && blob[5] == 0);
+    auto withVersion = [&blob](std::uint8_t version) {
+        std::vector<std::uint8_t> copy = blob;
+        copy[4] = version;
+        const std::size_t body = copy.size() - 4;
+        const std::uint32_t crc = crc32(copy.data(), body);
+        for (int i = 0; i < 4; ++i) {
+            copy[body + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(crc >> (8 * i));
+        }
+        return copy;
+    };
+    InputRecording old;
+    const Status v1 = old.load(withVersion(1));
+    CHECK(v1.code() == StatusCode::VersionMismatch);
+    CHECK(std::string_view(v1.message()).find("format 1") != std::string_view::npos);
+    CHECK(old.load(withVersion(3)).code() == StatusCode::VersionMismatch);
 
     blob[blob.size() / 2] ^= 0x01;
     InputRecording corrupted;

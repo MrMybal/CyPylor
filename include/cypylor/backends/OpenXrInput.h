@@ -56,7 +56,8 @@ struct OpenXrInputConfig {
 /// Usage per frame (after xrWaitFrame, before InputSystem::update):
 ///     xrSource.beginFrame(frameState.predictedDisplayTime);
 ///     input.update(dt);
-/// Coordinates are OpenXR's (right-handed, +Y up, -Z forward, meters), unchanged.
+/// Poses are converted to Cyngine's frame (left-handed, +X forward, +Y right, +Z up, centimetres)
+/// relative to the reference space given at initialization.
 class OpenXrInputSource final : public IXrInputSource {
 public:
     OpenXrInputSource();

@@ -6,9 +6,11 @@
 #include <algorithm>
 #include <array>
 #include <bit>
-#include <cmath>
 #include <cstring>
 #include <vector>
+
+#include <cyskalyr/core/Scalar.h>
+#include <cyskalyr/linear/Vec2.h>
 
 namespace cypylor {
 
@@ -90,13 +92,13 @@ void accumulate(InputValue& acc, const InputValue& v, Accumulation mode) noexcep
         acc.z += v.z;
         return;
     }
-    if (std::fabs(v.x) > std::fabs(acc.x)) {
+    if (cyskalyr::abs(v.x) > cyskalyr::abs(acc.x)) {
         acc.x = v.x;
     }
-    if (std::fabs(v.y) > std::fabs(acc.y)) {
+    if (cyskalyr::abs(v.y) > cyskalyr::abs(acc.y)) {
         acc.y = v.y;
     }
-    if (std::fabs(v.z) > std::fabs(acc.z)) {
+    if (cyskalyr::abs(v.z) > cyskalyr::abs(acc.z)) {
         acc.z = v.z;
     }
 }
@@ -113,7 +115,7 @@ float halfAxis(float v, std::uint8_t component) noexcept {
 }
 
 void keepHighest(float& best, float v) noexcept {
-    if (std::fabs(v) > std::fabs(best)) {
+    if (cyskalyr::abs(v) > cyskalyr::abs(best)) {
         best = v;
     }
 }
@@ -429,7 +431,7 @@ void InputSystem::Impl::checkCapture(const RawInputEvent& e, const DeviceSlot* s
     }
     const float th = captureOptions.axisThreshold;
     auto axisCandidate = [&](float before, float after, auto make) -> bool {
-        if (std::fabs(after) >= th && std::fabs(before) < th) {
+        if (cyskalyr::abs(after) >= th && cyskalyr::abs(before) < th) {
             const AxisHalf half = !captureOptions.captureHalfAxes ? AxisHalf::Full
                                   : after > 0.0f                  ? AxisHalf::Positive
                                                                   : AxisHalf::Negative;
@@ -456,7 +458,7 @@ void InputSystem::Impl::checkCapture(const RawInputEvent& e, const DeviceSlot* s
         break;
     case RawEventType::MouseWheel:
         if (e.v[1] != 0.0f || e.v[0] != 0.0f) {
-            captured = InputSource::mouseAxis(std::fabs(e.v[1]) >= std::fabs(e.v[0]) ? MouseAxis::WheelY
+            captured = InputSource::mouseAxis(cyskalyr::abs(e.v[1]) >= cyskalyr::abs(e.v[0]) ? MouseAxis::WheelY
                                                                                      : MouseAxis::WheelX);
             have = true;
         }
@@ -636,15 +638,15 @@ void InputSystem::Impl::applyEvent(const RawInputEvent& e) noexcept {
             return;
         }
         slot->gamepad.axes[e.code] = e.v[0];
-        if (std::fabs(e.v[0]) >= kActivityThreshold) {
+        if (cyskalyr::abs(e.v[0]) >= kActivityThreshold) {
             devices.markActive(*slot, tick);
         }
         break;
     case RawEventType::GamepadSensor:
         if (e.code == static_cast<std::uint16_t>(GamepadSensor::Gyro)) {
-            slot->gamepad.gyro = Vec3{e.v[0], e.v[1], e.v[2]};
+            slot->gamepad.gyro = cyskalyr::Vec3{e.v[0], e.v[1], e.v[2]};
         } else {
-            slot->gamepad.accel = Vec3{e.v[0], e.v[1], e.v[2]};
+            slot->gamepad.accel = cyskalyr::Vec3{e.v[0], e.v[1], e.v[2]};
         }
         break;
     case RawEventType::GamepadTouchpad:
@@ -659,7 +661,7 @@ void InputSystem::Impl::applyEvent(const RawInputEvent& e) noexcept {
         if (e.code >= kMaxJoystickAxes) {
             return;
         }
-        if (std::fabs(e.v[0] - slot->joystick.axes[e.code]) >= kActivityThreshold) {
+        if (cyskalyr::abs(e.v[0] - slot->joystick.axes[e.code]) >= kActivityThreshold) {
             devices.markActive(*slot, tick);
         }
         slot->joystick.axes[e.code] = e.v[0];
@@ -711,7 +713,7 @@ void InputSystem::Impl::applyEvent(const RawInputEvent& e) noexcept {
         xs.active = true;
         if (e.type == RawEventType::XrAxis && index < kXrAxisCount) {
             xs.axes[index] = e.v[0];
-            if (std::fabs(e.v[0]) >= kActivityThreshold) {
+            if (cyskalyr::abs(e.v[0]) >= kActivityThreshold) {
                 devices.markActive(*slot, tick);
             }
         } else if (e.type == RawEventType::XrButton && index < kXrButtonCount) {
@@ -721,11 +723,11 @@ void InputSystem::Impl::applyEvent(const RawInputEvent& e) noexcept {
             }
         } else if (e.type == RawEventType::XrPosePosition) {
             XrPose& pose = index == 0 ? xs.grip : xs.aim;
-            pose.position = Vec3{e.v[0], e.v[1], e.v[2]};
+            pose.position = cyskalyr::Vec3{e.v[0], e.v[1], e.v[2]};
             pose.valid = down;
         } else if (e.type == RawEventType::XrPoseRotation) {
             XrPose& pose = index == 0 ? xs.grip : xs.aim;
-            pose.orientation = Quat{e.v[0], e.v[1], e.v[2], std::bit_cast<float>(e.aux)};
+            pose.orientation = cyskalyr::Quat{e.v[0], e.v[1], e.v[2], std::bit_cast<float>(e.aux)};
         }
         break;
     }
@@ -873,7 +875,7 @@ InputValue InputSystem::Impl::read(const PlayerData& p, InputSource s) const noe
             const std::size_t base = s.code == 0 ? 0 : 2;
             const float x = d.gamepad.axes[base];
             const float y = d.gamepad.axes[base + 1];
-            if (x * x + y * y > out.x * out.x + out.y * out.y) {
+            if (cyskalyr::lengthSquared(cyskalyr::Vec2{x, y}) > cyskalyr::lengthSquared(cyskalyr::Vec2{out.x, out.y})) {
                 out.x = x;
                 out.y = y;
             }
@@ -921,7 +923,7 @@ InputValue InputSystem::Impl::read(const PlayerData& p, InputSource s) const noe
         }
         break;
     case SourceKind::GamepadSensor: {
-        const Vec3 v = s.code == static_cast<std::uint16_t>(GamepadSensor::Gyro) ? recent->gamepad.gyro
+        const cyskalyr::Vec3 v = s.code == static_cast<std::uint16_t>(GamepadSensor::Gyro) ? recent->gamepad.gyro
                                                                                    : recent->gamepad.accel;
         out.x = v.x;
         out.y = v.y;
@@ -937,11 +939,10 @@ InputValue InputSystem::Impl::read(const PlayerData& p, InputSource s) const noe
             }
             switch (gestureType) {
             case GestureType::Swipe: {
-                const float len = std::sqrt(g.delta.x * g.delta.x + g.delta.y * g.delta.y);
-                if (len > 0.0f) {
-                    out.x = g.delta.x / len;
-                    out.y = g.delta.y / len;
-                }
+                // A zero (or non-finite) delta keeps the current value.
+                const cyskalyr::Vec2 dir = cyskalyr::normalizeOr(g.delta, cyskalyr::Vec2{out.x, out.y});
+                out.x = dir.x;
+                out.y = dir.y;
                 break;
             }
             case GestureType::Drag:
@@ -963,7 +964,7 @@ InputValue InputSystem::Impl::read(const PlayerData& p, InputSource s) const noe
         break;
     }
     case SourceKind::TouchPosition: {
-        Vec2 pos;
+        cyskalyr::Vec2 pos;
         if (gestures.primaryPosition(pos)) {
             out.x = pos.x;
             out.y = pos.y;
@@ -1387,7 +1388,7 @@ void InputSystem::pushGamepadButton(DeviceId device, GamepadButton button, bool 
 void InputSystem::pushGamepadAxis(DeviceId device, GamepadAxis axis, float value) noexcept {
     impl_->enqueue(makeEvent(RawEventType::GamepadAxis, device, static_cast<std::uint16_t>(axis), 0, value));
 }
-void InputSystem::pushGamepadSensor(DeviceId device, GamepadSensor sensor, Vec3 value) noexcept {
+void InputSystem::pushGamepadSensor(DeviceId device, GamepadSensor sensor, cyskalyr::Vec3 value) noexcept {
     impl_->enqueue(makeEvent(RawEventType::GamepadSensor, device, static_cast<std::uint16_t>(sensor), 0, value.x,
                              value.y, value.z));
 }

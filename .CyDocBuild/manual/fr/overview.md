@@ -4,11 +4,11 @@ title: CyPylor
 description: Transformez les entrées des périphériques en actions de jeu avec la bibliothèque C++20 CyPylor.
 section: Manuel
 order: 0
-sourceRevision: 1
+sourceRevision: 2
 next: installation
 ---
 
-CyPylor 0.1.0 est la bibliothèque Enhanced Input autonome de Cyngine. Elle évalue
+CyPylor 0.2.0 est la bibliothèque Enhanced Input autonome de Cyngine. Elle évalue
 les entrées du clavier, de la souris, des manettes, du tactile et de la XR sans
 posséder de fenêtre. Utilisez-la dans une boucle de jeu, un moteur, un éditeur ou
 une application sans interface graphique.
@@ -38,12 +38,32 @@ contexte de jeu sous-jacent.
 
 | Cible | Utilisation |
 | --- | --- |
-| `CyPylor::Core` | Modèle des périphériques, actions, gestes, remappage, indications UI, replay et entrées virtuelles ; C++20 standard uniquement |
+| `CyPylor::Core` | Modèle des périphériques, actions, gestes, remappage, indications UI, replay et entrées virtuelles ; C++20 sur CySkalyr (la bibliothèque de maths de Cyngine) |
 | `CyPylor::Sdl3Devices` | Backend matériel optionnel pour manettes/HOTAS, avec SDL3 lié en privé |
 | `CyPylor::CySlynBridge` | Adaptateur optionnel de transmission pour un hôte CySlyn compatible |
 | `CyPylor::CyPylor` | Core et Sdl3Devices lorsque disponible |
 
-Les en-têtes publics n'incluent pas SDL3. Les capacités matérielles varient selon le
+Les en-têtes publics n'incluent pas SDL3 ; ils incluent CySkalyr, dont les types
+font partie de l'API. Les capacités matérielles varient selon le
 périphérique et la plateforme. L'interface XR nécessite un adaptateur OpenXR fourni
 par l'application. Consultez les [prérequis des plateformes](doc:installation#platforms)
 et les [licences](doc:licensing#components).
+
+## Coordonnées et unités {#units}
+
+CyPylor utilise le repère et les unités de Cyngine, les mêmes dans toutes les
+bibliothèques Cyngine : +X vers l'avant, +Y à droite, +Z vers le haut, main
+gauche, une unité vaut un centimètre. Vecteurs et rotations sont ceux de CySkalyr :
+`cyskalyr::Vec2`, `cyskalyr::Vec3` et `cyskalyr::Quat`. Les backends convertissent
+une seule fois, à la frontière des périphériques :
+
+| Valeur | Repère et unité |
+| --- | --- |
+| Gyroscope de manette | rad/s autour des axes de Cyngine, sens de rotation main gauche |
+| Accéléromètre de manette | cm/s², gravité comprise (environ +981 sur Z, manette à plat) |
+| Poses XR | centimètres, relatives à l'espace de référence XR |
+| Positions tactiles | normalisées [0, 1], y vers le bas : coordonnées d'écran, pas positions du monde |
+
+Les fonctions élémentaires (`pow`, `exp`, `atan2`...) viennent de CySkalyr : elles
+donnent les mêmes bits sur toutes les plateformes, si bien qu'un replay enregistré
+sur une plateforme se vérifie sur une autre.

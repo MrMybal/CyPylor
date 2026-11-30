@@ -6,6 +6,8 @@
 
 #include "cypylor/CyPylor.h"
 
+#include <cysokl/types/Random.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -83,21 +85,26 @@ Result run(bool withRecorder) {
         sys.setRecorder(&recorder);
     }
 
-    std::uint64_t seed = 12345;
-    auto rnd = [&seed]() {
-        seed = seed * 6364136223846793005ull + 1442695040888963407ull;
-        return static_cast<std::uint32_t>(seed >> 33);
-    };
+    // One draw per statement: draws inside one argument list would be unsequenced.
+    cysokl::Pcg32 rng(12345u, 0u);
+    auto rnd = [&rng](std::uint32_t bound) { return rng.nextBounded(bound); };
     std::vector<double> samples;
     samples.reserve(kFrames);
     std::uint64_t allocations = 0;
     for (int f = 0; f < kWarmup + kFrames; ++f) {
-        sys.pushKey(static_cast<KeyCode>(4 + rnd() % 60), rnd() % 2 == 0);
-        sys.pushMouseMotion(static_cast<float>(rnd() % 21) - 10.0f, static_cast<float>(rnd() % 21) - 10.0f);
+        const auto key = static_cast<KeyCode>(4 + rnd(60));
+        const bool keyDown = rnd(2) == 0;
+        sys.pushKey(key, keyDown);
+        const float dx = static_cast<float>(rnd(21)) - 10.0f;
+        const float dy = static_cast<float>(rnd(21)) - 10.0f;
+        sys.pushMouseMotion(dx, dy);
         for (const DeviceId g : gamepads) {
-            pads.gamepadAxis(g, static_cast<GamepadAxis>(rnd() % kGamepadAxisCount),
-                             static_cast<float>(rnd() % 2001) / 1000.0f - 1.0f);
-            pads.gamepadButton(g, static_cast<GamepadButton>(rnd() % 15), rnd() % 2 == 0);
+            const auto axis = static_cast<GamepadAxis>(rnd(static_cast<std::uint32_t>(kGamepadAxisCount)));
+            const float value = static_cast<float>(rnd(2001)) / 1000.0f - 1.0f;
+            pads.gamepadAxis(g, axis, value);
+            const auto button = static_cast<GamepadButton>(rnd(15));
+            const bool down = rnd(2) == 0;
+            pads.gamepadButton(g, button, down);
         }
         cypylor_test::AllocationScope scope;
         const auto t0 = std::chrono::steady_clock::now();

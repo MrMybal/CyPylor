@@ -12,7 +12,7 @@
     </td>
     <td width="300" align="right" valign="top">
       <p><sub>Library license</sub><br><a href="LICENSE"><strong>MIT</strong></a></p>
-      <p><sub>Version</sub><br><a href="VERSION.md"><strong>0.1.0</strong></a><br><strong>Source distribution</strong></p>
+      <p><sub>Version</sub><br><a href="VERSION.md"><strong>0.2.0</strong></a><br><strong>Source distribution</strong></p>
       <p><sub>C++20 · Windows · Linux · macOS · Android</sub></p>
     </td>
   </tr>
@@ -23,9 +23,10 @@
 A standalone C++20 Enhanced Input library for game and engine developers. Turn
 device events into gameplay actions with mapping contexts, modifiers, triggers,
 player routing, rebinding and deterministic input replay. CyPylor does not own a
-window; Core has no third-party runtime dependency.
+window; Core has no third-party runtime dependency and builds on CySkalyr, Cyngine's
+maths library (+X forward, +Y right, +Z up, left-handed, centimetres).
 
-> **0.1.0 · Source distribution.** Read the [version notes and platform limitations](VERSION.md)
+> **0.2.0 · Source distribution.** Read the [version notes and platform limitations](VERSION.md)
 > before integrating. No Alpha/Beta/Stable maturity designation has been established.
 
 ## Use the library
@@ -76,7 +77,10 @@ registered contexts alive and use the API on the input/game thread.
 
 ## Installation
 
-Use CMake 3.24+, a C++20 compiler and Python 3 for helper scripts. Windows presets
+Use CMake 3.24+, a C++20 compiler and Python 3 for helper scripts. Core requires
+installed **CySkalyr 0.6** and **CySokl 0.2** packages; the scripts look for them in
+`../CySkalyr/build/install*` and `../CySokl/build/install*` (or `CYSKALYR_PREFIX` /
+`CYSOKL_PREFIX`). Windows presets
 use Visual Studio 2022 x64; Linux/macOS presets use Ninja. Android requires its
 NDK. See the [platform limitations](VERSION.md#known-limitations).
 
@@ -86,10 +90,10 @@ cd CyPylor
 python scripts/build.py --preset windows-msvc-core --install
 ```
 
-Configure your application with `-DCMAKE_PREFIX_PATH=<CyPylor>/build/install`:
+Configure your application with `-DCMAKE_PREFIX_PATH=<CyPylor>/build/install;<CySkalyr prefix>;<CySokl prefix>`:
 
 ```cmake
-find_package(CyPylor 0.1 CONFIG REQUIRED)
+find_package(CyPylor 0.2 CONFIG REQUIRED)
 target_link_libraries(game PRIVATE CyPylor::Core)
 ```
 
@@ -97,7 +101,7 @@ Open `Documentation/Documentation.html` from the checkout for the complete
 English/French manual. GitHub's file preview does not execute the reader; open
 the local HTML after cloning/downloading the sources. Keep the whole
 `Documentation/` folder together. Reading needs no server or Node.js. The manual
-uses **CyDoc 0.2.0**; the CyPylor library remains **0.1.0**.
+uses **CyDoc 0.2.0**; the CyPylor library is **0.2.0**.
 
 ## Source builds and optional libraries
 
@@ -144,6 +148,7 @@ Preserve complete notices for the components you redistribute.
 
 | Library · source | License · text | Use / scope |
 | --- | --- | --- |
+| CySkalyr 0.6 · CySokl 0.2 (Cyngine) | MIT, shipped with their packages | Maths and support libraries linked by Core; their types are part of the API |
 | [SDL3](https://github.com/libsdl-org/SDL) | [zlib](third_party/licenses/SDL3-zlib.txt) | Optional native Sdl3Devices backend; privately linked; absent from Core |
 | [CyDoc 0.2.0](https://github.com/MrMybal/CyDoc) | [MIT](Documentation/DocData/licenses/CyDoc-MIT.txt) | Documentation reader and generation; not linked into C++ |
 | [marked](https://github.com/markedjs/marked) | [MIT](Documentation/DocData/licenses/marked-MIT.txt) | Documentation generation only |

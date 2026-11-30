@@ -2,7 +2,7 @@
 // Copyright (c) 2026 MrMybal CyberAlien - MIT License
 #pragma once
 
-#include <cmath>
+#include <cyskalyr/core/Scalar.h>
 #include <cstdio>
 #include <cstdlib>
 
@@ -41,7 +41,7 @@ inline int finish(const char* suite) {
 #define CHECK(expr) ::cypylor_test::report(static_cast<bool>(expr), #expr, __FILE__, __LINE__)
 #define CHECK_EQ(a, b) ::cypylor_test::report((a) == (b), #a " == " #b, __FILE__, __LINE__)
 #define CHECK_NEAR(a, b, eps)                                                                    \
-    ::cypylor_test::report(std::fabs(static_cast<double>(a) - static_cast<double>(b)) <= (eps), \
+    ::cypylor_test::report(cyskalyr::abs(static_cast<double>(a) - static_cast<double>(b)) <= (eps), \
                            #a " ~= " #b, __FILE__, __LINE__)
 #define TEST_CASE(name) static void name()
 #define RUN_TEST(name)                                                                           \

@@ -13,7 +13,7 @@ input.addBackend(sdl);                      // SDL_InitSubSystem(GAMEPAD | JOYST
 | --- | --- | --- |
 | 1 500+ gamepads (Xbox, DualShock/DualSense, Switch Pro/Joy-Con, Steam, 8BitDo…) | `SDL_Gamepad` + mapping DB | `GamepadButton`, `GamepadAxis`, `ControllerFamily` |
 | HOTAS / flight sticks / throttles / wheels / pedals | `SDL_Joystick` | 16 axes, 128 buttons, 4 POV hats, `JoystickKind` |
-| Gyroscope / accelerometer | `SDL_SetGamepadSensorEnabled`, `SDL_GetGamepadSensorData` | `InputSource::gamepadGyro()` / `gamepadAccelerometer()` (Axis3D) |
+| Gyroscope / accelerometer | `SDL_SetGamepadSensorEnabled`, `SDL_GetGamepadSensorData` | `InputSource::gamepadGyro()` / `gamepadAccelerometer()` (Axis3D; rad/s and cm/s² in Cyngine's frame, converted from SDL's sensor frame) |
 | Touchpad | `SDL_GetGamepadTouchpadFinger` | `InputSource::gamepadTouchpad(finger)` |
 | Rumble | `SDL_RumbleGamepad` / `SDL_RumbleJoystick` | `InputSystem::playRumble(player, …)` |
 | Impulse Triggers | `SDL_RumbleGamepadTriggers` | `playTriggerRumble` |
@@ -128,8 +128,9 @@ input.update(dt);
   be called once per session).
 * Haptics: `applyHaptic` → `xrApplyHapticFeedback` (`durationNs <= 0` → `XR_MIN_HAPTIC_DURATION`,
   `frequencyHz = 0` → `XR_FREQUENCY_UNSPECIFIED`), `stopHaptic` → `xrStopHapticFeedback`.
-* Poses are OpenXR's (right-handed, +Y up, -Z forward, meters); `valid` requires both position and
-  orientation valid bits.
+* Poses are converted once from OpenXR's frame (right-handed, +Y up, -Z forward, metres) to
+  Cyngine's (+X forward, +Y right, +Z up, left-handed, centimetres) with CySkalyr's
+  `kOpenXrFrame`; `valid` requires both position and orientation valid bits.
 * Validated by `tests/OpenXrInputRegression.cpp` against a fake runtime (no loader, no headset):
   resolution, bindings per profile, attach / sync, reads, haptics, cooperative modes, teardown and
   0 allocation per frame. A live run on a headset is still to be done inside an XR application.

@@ -29,7 +29,7 @@ enum class SourceKind : std::uint8_t {
     GamepadButton,     ///< code = GamepadButton                               (Bool)
     GamepadAxis,       ///< code = GamepadAxis, component = AxisHalf           (Axis1D)
     GamepadStick,      ///< code = GamepadStick                                (Axis2D)
-    GamepadSensor,     ///< code = GamepadSensor (gyro rad/s, accel m/s^2)     (Axis3D)
+    GamepadSensor,     ///< code = GamepadSensor (gyro rad/s, accel cm/s^2)    (Axis3D)
     GamepadTouchpad,   ///< code = finger, value = position while down         (Axis2D)
     JoystickAxis,      ///< code = axis index, component = AxisHalf            (Axis1D)
     JoystickButton,    ///< code = button index                                (Bool)

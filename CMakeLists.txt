@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(CyPylor
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "Standalone C++20 Enhanced Input engine for Cyngine (window-independent)"
     LANGUAGES C CXX
 )
@@ -28,6 +28,15 @@ endif()
 option(CYPYLOR_SDL3_INPUT_ONLY "When CyPylor builds SDL3 itself, disable SDL3 video/audio/render/GPU" ${_cypylor_input_only_default})
 set(CYPYLOR_SDL3_SOURCE_DIR "" CACHE PATH
     "Local SDL3 source tree (e.g. ../third_party/SDL3). Never downloaded.")
+
+# CySkalyr (maths of the Cyngine ecosystem), which brings CySokl (foundation), C++20 and
+# -ffp-contract=off. Installed packages only, found through CMAKE_PREFIX_PATH (the presets and
+# scripts/build.py point at ../CySkalyr/build/install* and ../CySokl/build/install*). Static or
+# shared is the choice of the prefixes: one copy of each per process, never mixed.
+if(NOT TARGET CySkalyr::CySkalyr)
+    find_package(CySkalyr 0.6 CONFIG REQUIRED)
+endif()
+get_target_property(_cypylor_cyskalyr_type CySkalyr::CySkalyr TYPE)
 
 function(cypylor_apply_compiler_flags TARGET_NAME)
     target_compile_features(${TARGET_NAME} PUBLIC cxx_std_20)
@@ -59,7 +68,7 @@ function(cypylor_apply_compiler_flags TARGET_NAME)
 endfunction()
 
 # ---------------------------------------------------------------------------
-# CyPylor::Core - pure C++20, zero third-party dependency, zero windowing dependency
+# CyPylor::Core - C++20 on CySkalyr / CySokl only, zero windowing dependency
 # ---------------------------------------------------------------------------
 add_library(cypylor_core STATIC
     src/core/Hash.cpp
@@ -87,6 +96,7 @@ target_include_directories(cypylor_core
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
+target_link_libraries(cypylor_core PUBLIC CySkalyr::CySkalyr)
 
 set(CYPYLOR_EXPORT_TARGETS cypylor_core)
 set(CYPYLOR_HAS_SDL3_DEVICES FALSE)
@@ -191,31 +201,50 @@ if(CYPYLOR_HAS_OPENXR)
 endif()
 list(APPEND CYPYLOR_EXPORT_TARGETS cypylor)
 
+message(STATUS "CyPylor ${PROJECT_VERSION}: CySkalyr ${CySkalyr_VERSION} (${_cypylor_cyskalyr_type})")
 message(STATUS "CyPylor ${PROJECT_VERSION}: Core=ON Sdl3Devices=${CYPYLOR_HAS_SDL3_DEVICES} CySlynBridge=${CYPYLOR_HAS_CYSLYN_BRIDGE} OpenXr=${CYPYLOR_HAS_OPENXR}")
 
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
+# Shared CySkalyr / CySokl on Windows: put their DLLs next to every executable built here.
+function(cypylor_copy_runtime_dlls TARGET_NAME)
+    if(WIN32 AND _cypylor_cyskalyr_type STREQUAL "SHARED_LIBRARY")
+        add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:${TARGET_NAME}> $<TARGET_FILE_DIR:${TARGET_NAME}>
+            COMMAND_EXPAND_LISTS)
+    endif()
+endfunction()
+
 if(CYPYLOR_BUILD_TESTS OR CYPYLOR_BUILD_MEASUREMENTS)
     enable_testing()
 
     function(cypylor_add_test NAME SOURCE)
         add_executable(${NAME} ${SOURCE} tests/support/AllocationTracker.cpp ${ARGN})
+        cypylor_copy_runtime_dlls(${NAME})
         cypylor_apply_compiler_flags(${NAME})
         target_include_directories(${NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
         target_link_libraries(${NAME} PRIVATE cypylor_core)
         target_compile_definitions(${NAME} PRIVATE
             CYPYLOR_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
         add_test(NAME ${NAME} COMMAND ${NAME})
+        if(MSVC AND CYPYLOR_SANITIZE_ADDRESS)
+            # MSVC's AddressSanitizer runtime (clang_rt.asan_dynamic-*.dll) sits next to cl.exe.
+            get_filename_component(_cypylor_cl_dir "${CMAKE_CXX_COMPILER}" DIRECTORY)
+            set_tests_properties(${NAME} PROPERTIES ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${_cypylor_cl_dir}")
+        endif()
     endfunction()
 endif()
 
 if(CYPYLOR_BUILD_TESTS)
     cypylor_add_test(cypylor_contracts tests/Contracts.cpp)
+    cypylor_add_test(cypylor_cyskalyr_link tests/CySkalyrLinkRegression.cpp)
     cypylor_add_test(cypylor_enhanced_input tests/EnhancedInputRegression.cpp)
     cypylor_add_test(cypylor_multiplayer_touch tests/MultiPlayerAndTouchRegression.cpp)
     cypylor_add_test(cypylor_rebinding tests/RebindingRegression.cpp)
     cypylor_add_test(cypylor_replay_determinism tests/ReplayDeterminismRegression.cpp)
+    # Frozen digests of every result family: the same bits on every platform (CySkalyr maths).
+    cypylor_add_test(cypylor_fingerprints tests/FingerprintRegression.cpp)
     # The bridge sources are CySlyn-free: they are always validated, even with the option OFF.
     cypylor_add_test(cypylor_cyslyn_bridge tests/CySlynBridgeRegression.cpp ${CYPYLOR_CYSLYN_BRIDGE_SOURCES})
 
@@ -253,6 +282,7 @@ endif()
 if(CYPYLOR_BUILD_EXAMPLES)
     foreach(_example EnhancedInputOnFootAndShip CombosChordsAndRebinding DeterministicReplayDemo GamepadHapticsAndHotas)
         add_executable(cypylor_example_${_example} examples/${_example}.cpp)
+        cypylor_copy_runtime_dlls(cypylor_example_${_example})
         cypylor_apply_compiler_flags(cypylor_example_${_example})
         target_link_libraries(cypylor_example_${_example} PRIVATE cypylor)
     endforeach()

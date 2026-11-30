@@ -5,7 +5,7 @@ description: Compilez Core ou le backend SDL3 et utilisez le paquet CMake instal
 section: Manuel
 parent: overview
 order: 1
-sourceRevision: 1
+sourceRevision: 2
 previous: overview
 next: actions
 ---
@@ -13,6 +13,8 @@ next: actions
 ## Prérequis et plateformes {#platforms}
 
 Utilisez CMake 3.24+, un compilateur C++20 et Python 3 pour les scripts d'aide.
+Core nécessite les paquets installés de **CySkalyr 0.6** (la bibliothèque de maths
+de Cyngine) et de **CySokl 0.2**, que CySkalyr trouve seul.
 Les presets Windows ciblent Visual Studio 2022 x64. Ceux de Linux/macOS utilisent
 Ninja avec GCC ou Clang. La compilation croisée Android nécessite le NDK Android
 et sa chaîne CMake. Les presets Linux/macOS sont fournis ; ces plateformes doivent
@@ -28,7 +30,12 @@ cd CyPylor
 python scripts/build.py --preset windows-msvc-core --install
 ```
 
-Cette commande compile Core sans SDL3 et installe dans `build/install`. Pour
+Cette commande compile Core sans SDL3 et installe dans `build/install`. Les
+scripts cherchent CySkalyr et CySokl à côté du dépôt (`../CySkalyr/build/install`,
+`../CySokl/build/install` ; `install-shared`, `install-linux` et
+`install-android-<abi>` pour les autres variantes) ; définissez `CYSKALYR_PREFIX`
+et `CYSOKL_PREFIX` pour utiliser d'autres préfixes. `--shared` lie leurs
+bibliothèques partagées. Pour
 inclure les manettes, fournissez un arbre de sources SDL3 local :
 
 ```sh
@@ -38,7 +45,7 @@ python scripts/build.py --sdl3-dir ../third_party/SDL3 --install
 Sous Linux/macOS, utilisez `--preset unix-release`. Pour y compiler Core seul :
 
 ```sh
-cmake --preset unix-release -DCYPYLOR_WITH_SDL3=OFF
+cmake --preset unix-release -DCYPYLOR_WITH_SDL3=OFF       "-DCMAKE_PREFIX_PATH=<préfixe CySkalyr>;<préfixe CySokl>"
 cmake --build --preset unix-release
 cmake --install build/unix-release --prefix build/install
 ```
@@ -51,11 +58,15 @@ n'est construit que si SDL3 a été trouvé.
 ## Lier votre application {#consume}
 
 ```cmake
-find_package(CyPylor 0.1 CONFIG REQUIRED)
+find_package(CyPylor 0.2 CONFIG REQUIRED)
 target_link_libraries(game PRIVATE CyPylor::Core)
 ```
 
-Configurez votre application avec `-DCMAKE_PREFIX_PATH=<CyPylor>/build/install`.
+Configurez votre application avec `-DCMAKE_PREFIX_PATH=<CyPylor>/build/install;<préfixe CySkalyr>;<préfixe CySokl>` :
+le paquet trouve CySkalyr seul, sauf si la compilation définit déjà
+`CySkalyr::CySkalyr`. Utilisez une seule copie de CySkalyr et de CySokl par
+processus ; avec leurs bibliothèques partagées sous Windows, livrez leurs DLL à
+côté de l'exécutable.
 Liez plutôt `CyPylor::CyPylor` pour utiliser le backend optionnel lorsqu'il est
 installé. Le paquet exporte `CyPylor_HAS_SDL3_DEVICES` et `CyPylor_HAS_CYSLYN_BRIDGE`.
 
@@ -73,7 +84,8 @@ installé. Le paquet exporte `CyPylor_HAS_SDL3_DEVICES` et `CyPylor_HAS_CYSLYN_B
 | `CYPYLOR_SANITIZE_ADDRESS` | OFF | AddressSanitizer et UBSan sur GCC/Clang |
 | `CYPYLOR_INSTALL` | ON au premier niveau | Générer les règles d'installation/export |
 
-Exécutez `python scripts/build_android.py --ndk <NDK>` pour arm64-v8a. L'option
+Exécutez `python scripts/build_android.py --ndk <NDK>` pour arm64-v8a (API 28 par
+défaut, le niveau des paquets Android de CySkalyr et CySokl). L'option
 `--help` de chaque script donne ses options réelles. Le manuel installé se trouve
 dans `share/doc/CyPylor/Documentation/Documentation.html` ; copiez son répertoire
 complet lors de sa redistribution.

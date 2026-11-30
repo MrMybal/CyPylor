@@ -185,7 +185,7 @@ TEST_CASE(touchGestures) {
     CHECK(hasGesture(sys, GestureType::Drag, &drag) && drag.phase == GesturePhase::Changed);
     CHECK_NEAR(sys.actionValue("Pan"_action).x, 0.05, 1e-5);
     CHECK_NEAR(sys.actionValue("Pan"_action).y, 0.02, 1e-5);
-    Vec2 primary;
+    cyskalyr::Vec2 primary;
     CHECK(sys.readSource(0, InputSource::touchPosition()).asBool());
     (void)primary;
     sys.pushTouch(TouchPhase::Up, 11, 0.2f, 0.12f);
@@ -323,7 +323,7 @@ TEST_CASE(hotasAndMotion) {
     pads.joystickAxis(throttle, 2, -0.4f);
     pads.joystickButton(stick, 127, true);
     pads.joystickHat(stick, 3, kHatUp);
-    pads.gamepadSensor(pad, GamepadSensor::Gyro, Vec3{0.1f, -0.2f, 0.3f});
+    pads.gamepadSensor(pad, GamepadSensor::Gyro, cyskalyr::Vec3{0.1f, -0.2f, 0.3f});
     sys.update(kDt);
     CHECK_NEAR(sys.actionValue("Pitch"_action).x, -0.75, 1e-6);
     CHECK(!sys.isTriggered("Thrust"_action));
@@ -365,8 +365,8 @@ TEST_CASE(xrSource) {
     right.active = true;
     right.axes[static_cast<int>(XrAxis::Squeeze)] = 0.7f;
     right.aim.valid = true;
-    right.aim.position = Vec3{0.1f, 1.5f, -0.3f};
-    right.aim.orientation = Quat{0.0f, 0.7071f, 0.0f, 0.7071f};
+    right.aim.position = cyskalyr::Vec3{30.0f, 10.0f, 150.0f}; // cm, Cyngine frame (passed through as is)
+    right.aim.orientation = cyskalyr::Quat{0.0f, 0.7071f, 0.0f, 0.7071f};
     xr.setState(XrHand::Right, right);
     XrControllerState left;
     left.active = true;
@@ -379,7 +379,8 @@ TEST_CASE(xrSource) {
     CHECK_NEAR(sys.actionValue("Grab"_action).x, 0.7, 1e-6);
     CHECK_NEAR(sys.actionValue("Teleport"_action).y, 1.0, 1e-6);
     CHECK(sys.isTriggered("Menu"_action));
-    CHECK_NEAR(sys.actionValue("Pointer"_action).y, 1.5, 1e-6);
+    CHECK_NEAR(sys.actionValue("Pointer"_action).x, 30.0, 1e-6);
+    CHECK_NEAR(sys.actionValue("Pointer"_action).z, 150.0, 1e-6);
     CHECK_NEAR(sys.xrState(XrHand::Right).aim.orientation.w, 0.7071, 1e-6);
 
     CHECK(sys.playXrHaptic(XrHand::Right, {0.8f, 0.0f, 20000000}).isOk());

@@ -265,10 +265,15 @@ TEST_CASE(standaloneVirtualDualSense) {
     SDL_SetJoystickVirtualButton(pad.handle, SDL_GAMEPAD_BUTTON_TOUCHPAD, true);
     sys.update(kDt);
     const InputValue aim = sys.actionValue("Aim"_action);
-    CHECK_NEAR(aim.x, 0.5, 1e-6);
-    CHECK_NEAR(aim.y, -1.25, 1e-6);
-    CHECK_NEAR(aim.z, 2.0, 1e-6);
-    CHECK_NEAR(sys.readSource(0, InputSource::gamepadAccelerometer()).y, 9.81, 1e-5);
+    // SDL's sensor frame (+X right, +Y up, +Z toward the player, right-handed, metres) is converted
+    // to Cyngine's: gyro (wx, wy, wz) -> (wz, -wx, -wy) rad/s; accelerometer in cm/s^2.
+    CHECK_NEAR(aim.x, 2.0, 1e-6);
+    CHECK_NEAR(aim.y, -0.5, 1e-6);
+    CHECK_NEAR(aim.z, 1.25, 1e-6);
+    const InputValue accelerometer = sys.readSource(0, InputSource::gamepadAccelerometer());
+    CHECK_NEAR(accelerometer.x, 0.0, 1e-6);
+    CHECK_NEAR(accelerometer.y, 0.0, 1e-6);
+    CHECK_NEAR(accelerometer.z, 981.0, 1e-3);
     CHECK_NEAR(sys.actionValue("Cursor"_action).x, 0.25, 1e-6);
     CHECK_NEAR(sys.actionValue("Cursor"_action).y, 0.75, 1e-6);
     CHECK(sys.isTriggered("Pause"_action));

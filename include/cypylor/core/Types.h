@@ -2,8 +2,12 @@
 // Copyright (c) 2026 MrMybal CyberAlien - MIT License
 #pragma once
 
-#include <cmath>
 #include <cstdint>
+
+#include <cyskalyr/core/Math.h>
+#include <cyskalyr/linear/Quat.h>
+#include <cyskalyr/linear/Vec2.h>
+#include <cyskalyr/linear/Vec3.h>
 
 namespace cypylor {
 
@@ -16,29 +20,9 @@ inline constexpr PlayerIndex kInvalidPlayer = 0xFF;
 
 constexpr bool isValidPlayer(PlayerIndex player) noexcept { return player < kMaxPlayers; }
 
-// ---------------------------------------------------------------------------
-// Small math types (plain aggregates, no SIMD to keep results bit-exact everywhere)
-// ---------------------------------------------------------------------------
-struct Vec2 {
-    float x = 0.0f;
-    float y = 0.0f;
-    friend constexpr bool operator==(const Vec2&, const Vec2&) noexcept = default;
-};
-
-struct Vec3 {
-    float x = 0.0f;
-    float y = 0.0f;
-    float z = 0.0f;
-    friend constexpr bool operator==(const Vec3&, const Vec3&) noexcept = default;
-};
-
-struct Quat {
-    float x = 0.0f;
-    float y = 0.0f;
-    float z = 0.0f;
-    float w = 1.0f;
-    friend constexpr bool operator==(const Quat&, const Quat&) noexcept = default;
-};
+// Vectors and rotations are CySkalyr's (cyskalyr::Vec2, Vec3, Quat): Cyngine's frame, +X forward,
+// +Y right, +Z up, left-handed, 1 unit = 1 cm. Screen and touch positions are normalized [0, 1]
+// with y down; they are not world coordinates.
 
 // ---------------------------------------------------------------------------
 // Devices
@@ -136,11 +120,11 @@ struct InputValue {
         }
         return 0.0f;
     }
-    [[nodiscard]] float magnitude() const noexcept { return std::sqrt(magnitudeSquared()); }
+    [[nodiscard]] constexpr float magnitude() const noexcept { return cyskalyr::sqrt(magnitudeSquared()); }
     [[nodiscard]] constexpr bool asBool() const noexcept { return magnitudeSquared() > 0.0f; }
     [[nodiscard]] constexpr float asAxis1D() const noexcept { return x; }
-    [[nodiscard]] constexpr Vec2 asAxis2D() const noexcept { return Vec2{x, y}; }
-    [[nodiscard]] constexpr Vec3 asAxis3D() const noexcept { return Vec3{x, y, z}; }
+    [[nodiscard]] constexpr cyskalyr::Vec2 asAxis2D() const noexcept { return cyskalyr::Vec2{x, y}; }
+    [[nodiscard]] constexpr cyskalyr::Vec3 asAxis3D() const noexcept { return cyskalyr::Vec3{x, y, z}; }
 
     friend constexpr bool operator==(const InputValue&, const InputValue&) noexcept = default;
 };

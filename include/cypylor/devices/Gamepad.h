@@ -51,8 +51,11 @@ inline constexpr std::uint8_t kGamepadAxisCount = static_cast<std::uint8_t>(Game
 enum class GamepadStick : std::uint8_t { Left = 0, Right = 1 };
 
 enum class GamepadSensor : std::uint8_t {
-    Gyro = 0,          ///< rad/s, +x pitch up, +y yaw left, +z roll (SDL convention)
-    Accelerometer = 1, ///< m/s^2 including gravity
+    /// rad/s in Cyngine's frame (+X forward, +Y right, +Z up, left-handed rotation sense):
+    /// +x roll with the right side rising, +y pitch nose down, +z yaw to the right.
+    Gyro = 0,
+    /// cm/s^2 in Cyngine's frame, gravity included (about +981 on z when held flat and still).
+    Accelerometer = 1,
 };
 
 /// Controller family, used for prompts (button glyphs) and capability defaults.
@@ -91,8 +94,8 @@ struct GamepadState {
     std::array<float, kGamepadAxisCount> axes{};
     std::uint32_t buttons = 0;      ///< bit per GamepadButton while held
     std::uint32_t pressedEdges = 0; ///< bit set if pressed at least once during this frame
-    Vec3 gyro{};
-    Vec3 accel{};
+    cyskalyr::Vec3 gyro{};  ///< rad/s, see GamepadSensor::Gyro
+    cyskalyr::Vec3 accel{}; ///< cm/s^2, see GamepadSensor::Accelerometer
     std::array<TouchpadFinger, kMaxTouchpadFingers> touchpad{};
 
     [[nodiscard]] constexpr bool isDown(GamepadButton b) const noexcept {

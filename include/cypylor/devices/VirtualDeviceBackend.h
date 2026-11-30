@@ -65,7 +65,7 @@ public:
     void mouseWheel(DeviceId device, float x, float y) noexcept;
     void gamepadButton(DeviceId device, GamepadButton button, bool down) noexcept;
     void gamepadAxis(DeviceId device, GamepadAxis axis, float value) noexcept;
-    void gamepadSensor(DeviceId device, GamepadSensor sensor, Vec3 value) noexcept;
+    void gamepadSensor(DeviceId device, GamepadSensor sensor, cyskalyr::Vec3 value) noexcept;
     void gamepadTouchpad(DeviceId device, std::uint8_t finger, bool down, float x, float y,
                          float pressure) noexcept;
     void joystickAxis(DeviceId device, std::uint8_t axis, float value) noexcept;

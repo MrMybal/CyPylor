@@ -93,7 +93,7 @@ TEST_CASE(hashesAndChecksums) {
     CHECK(makeActionId("Jump") != makeActionId("jump"));
     CHECK(!ActionId{}.valid());
     CHECK(makeActionId("Fire").valid());
-    CHECK(std::strcmp(versionString(), "0.1.0") == 0);
+    CHECK(std::strcmp(versionString(), "0.2.0") == 0);
     CHECK(std::strcmp(toString(StatusCode::Conflict), "Conflict") == 0);
     Status s{StatusCode::NotFound, "missing"};
     CHECK(!s.isOk());
@@ -342,12 +342,19 @@ TEST_CASE(noSdlLeakInPublicHeaders) {
                 std::printf("    SDL include leaked in %s: %s\n", entry.path().string().c_str(), line.c_str());
             }
             CHECK(!mentionsSdl);
-            // Only CyPylor headers ("cypylor/...") or extension-less standard headers allowed.
+            // Only CyPylor headers ("cypylor/..."), CySkalyr headers (<cyskalyr/...>: its types are
+            // part of CyPylor's API) or extension-less standard headers allowed.
             const bool quoted = line.find('"') != std::string::npos;
             if (quoted) {
                 CHECK(line.find("\"cypylor/") != std::string::npos);
             } else {
-                CHECK(line.find("<cypylor/") != std::string::npos || line.find(".h>") == std::string::npos);
+                const bool allowed = line.find("<cypylor/") != std::string::npos ||
+                                     line.find("<cyskalyr/") != std::string::npos ||
+                                     line.find(".h>") == std::string::npos;
+                if (!allowed) {
+                    std::printf("    foreign include in %s: %s\n", entry.path().string().c_str(), line.c_str());
+                }
+                CHECK(allowed);
             }
         }
     }

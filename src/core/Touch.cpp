@@ -2,28 +2,16 @@
 // Copyright (c) 2026 MrMybal CyberAlien - MIT License
 #include "cypylor/devices/Touch.h"
 
-#include <cmath>
+#include <cyskalyr/core/Angle.h>
+#include <cyskalyr/core/Math.h>
+#include <cyskalyr/core/Scalar.h>
+#include <cyskalyr/linear/Vec2.h>
 
 namespace cypylor {
 
 namespace {
-constexpr float kPi = 3.14159265358979323846f;
-
-float distance(Vec2 a, Vec2 b) noexcept {
-    const float dx = a.x - b.x;
-    const float dy = a.y - b.y;
-    return std::sqrt(dx * dx + dy * dy);
-}
-
-float wrapAngle(float a) noexcept {
-    while (a > kPi) {
-        a -= 2.0f * kPi;
-    }
-    while (a < -kPi) {
-        a += 2.0f * kPi;
-    }
-    return a;
-}
+// Touch positions are normalized screen coordinates (y down), not world coordinates: no frame or
+// unit conversion here.
 } // namespace
 
 GestureRecognizer::GestureRecognizer(const GestureConfig& config) noexcept : config_(config) {}
@@ -65,7 +53,7 @@ std::uint8_t GestureRecognizer::activeTouchCount() const noexcept {
     return n;
 }
 
-bool GestureRecognizer::primaryPosition(Vec2& out) const noexcept {
+bool GestureRecognizer::primaryPosition(cyskalyr::Vec2& out) const noexcept {
     int best = -1;
     for (int i = 0; i < kMaxTouches; ++i) {
         if (touches_[i].active && (best < 0 || order_[i] < order_[best])) {
@@ -90,7 +78,7 @@ void GestureRecognizer::beginFrame(float dt) noexcept {
 void GestureRecognizer::onTouch(TouchPhase phase, std::uint32_t fingerId, float x, float y,
                                 float pressure) noexcept {
     int index = findTouch(fingerId);
-    const Vec2 pos{x, y};
+    const cyskalyr::Vec2 pos{x, y};
 
     if (phase == TouchPhase::Down) {
         if (index < 0) {
@@ -127,7 +115,7 @@ void GestureRecognizer::onTouch(TouchPhase phase, std::uint32_t fingerId, float 
     Tracker& tr = trackers_[index];
     t.position = pos;
     t.pressure = pressure;
-    if (distance(pos, t.startPosition) > config_.tapMaxMovement) {
+    if (cyskalyr::distance(pos, t.startPosition) > config_.tapMaxMovement) {
         tr.moved = true;
     }
 
@@ -138,15 +126,15 @@ void GestureRecognizer::onTouch(TouchPhase phase, std::uint32_t fingerId, float 
     // Up / Cancel
     const float duration = static_cast<float>(time_ - tr.startTime);
     if (phase == TouchPhase::Up && !tr.multiFinger) {
-        const Vec2 delta{pos.x - t.startPosition.x, pos.y - t.startPosition.y};
-        const float dist = distance(pos, t.startPosition);
+        const cyskalyr::Vec2 delta = pos - t.startPosition;
+        const float dist = cyskalyr::distance(pos, t.startPosition);
         if (tr.dragging) {
             GestureEvent e;
             e.type = GestureType::Drag;
             e.phase = GesturePhase::Ended;
             e.fingerCount = 1;
             e.position = pos;
-            e.delta = Vec2{pos.x - tr.framePosition.x, pos.y - tr.framePosition.y};
+            e.delta = pos - tr.framePosition;
             emit(e);
         }
         if (!tr.moved && !tr.longPressFired && duration <= config_.tapMaxDuration + 1.0e-5f) {
@@ -156,7 +144,7 @@ void GestureRecognizer::onTouch(TouchPhase phase, std::uint32_t fingerId, float 
             e.position = pos;
             emit(e);
             if (time_ - lastTapTime_ <= static_cast<double>(config_.doubleTapWindow) + 1.0e-5 &&
-                distance(pos, lastTapPosition_) <= config_.doubleTapMaxDistance) {
+                cyskalyr::distance(pos, lastTapPosition_) <= config_.doubleTapMaxDistance) {
                 GestureEvent d = e;
                 d.type = GestureType::DoubleTap;
                 emit(d);
@@ -172,7 +160,7 @@ void GestureRecognizer::onTouch(TouchPhase phase, std::uint32_t fingerId, float 
             e.fingerCount = 1;
             e.position = pos;
             e.delta = delta;
-            if (std::fabs(delta.x) >= std::fabs(delta.y)) {
+            if (cyskalyr::abs(delta.x) >= cyskalyr::abs(delta.y)) {
                 e.direction = delta.x >= 0.0f ? SwipeDirection::Right : SwipeDirection::Left;
             } else {
                 e.direction = delta.y >= 0.0f ? SwipeDirection::Down : SwipeDirection::Up;
@@ -212,8 +200,8 @@ void GestureRecognizer::endFrame() noexcept {
             emit(e);
         }
 
-        if (!tr.multiFinger && distance(t.position, t.startPosition) >= config_.dragMinDistance) {
-            const Vec2 delta{t.position.x - tr.framePosition.x, t.position.y - tr.framePosition.y};
+        if (!tr.multiFinger && cyskalyr::distance(t.position, t.startPosition) >= config_.dragMinDistance) {
+            const cyskalyr::Vec2 delta = t.position - tr.framePosition;
             if (!tr.dragging) {
                 tr.dragging = true;
                 GestureEvent e;
@@ -221,7 +209,7 @@ void GestureRecognizer::endFrame() noexcept {
                 e.phase = GesturePhase::Began;
                 e.fingerCount = 1;
                 e.position = t.position;
-                e.delta = Vec2{t.position.x - t.startPosition.x, t.position.y - t.startPosition.y};
+                e.delta = t.position - t.startPosition;
                 emit(e);
             } else if (delta.x != 0.0f || delta.y != 0.0f) {
                 GestureEvent e;
@@ -236,14 +224,14 @@ void GestureRecognizer::endFrame() noexcept {
     }
 
     if (active == 2) {
-        const Vec2 a = touches_[twoFingers[0]].position;
-        const Vec2 b = touches_[twoFingers[1]].position;
-        const float dist = distance(a, b);
-        const float angle = std::atan2(-(b.y - a.y), b.x - a.x); // screen y is down
-        const Vec2 center{(a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f};
+        const cyskalyr::Vec2 a = touches_[twoFingers[0]].position;
+        const cyskalyr::Vec2 b = touches_[twoFingers[1]].position;
+        const float dist = cyskalyr::distance(a, b);
+        const float angle = cyskalyr::atan2(-(b.y - a.y), b.x - a.x); // screen y is down
+        const cyskalyr::Vec2 center = (a + b) * 0.5f;
         if (pinchActive_ && prevPinchDistance_ > 0.0f && dist > 0.0f) {
             const float scale = dist / prevPinchDistance_;
-            if (std::fabs(scale - 1.0f) >= config_.pinchMinScaleDelta) {
+            if (cyskalyr::abs(scale - 1.0f) >= config_.pinchMinScaleDelta) {
                 GestureEvent e;
                 e.type = GestureType::Pinch;
                 e.phase = GesturePhase::Changed;
@@ -252,8 +240,8 @@ void GestureRecognizer::endFrame() noexcept {
                 e.scale = scale;
                 emit(e);
             }
-            const float rot = wrapAngle(angle - prevPinchAngle_);
-            if (std::fabs(rot) >= config_.rotateMinAngle) {
+            const float rot = cyskalyr::deltaAngle(prevPinchAngle_, angle); // in (-pi, pi]
+            if (cyskalyr::abs(rot) >= config_.rotateMinAngle) {
                 GestureEvent e;
                 e.type = GestureType::Rotate;
                 e.phase = GesturePhase::Changed;

@@ -1,6 +1,6 @@
 # CyPylor — Consumer Handoff (Cyngine, CyOrbe, Cyphys, CySlyn)
 
-Contract of **CyPylor 0.1.0** for the libraries and the engine that consume it.
+Contract of **CyPylor 0.2.0** for the libraries and the engine that consume it.
 Everything below is validated by `python scripts/validate.py` (install + `find_package` consumer
 test) unless marked *pending*.
 
@@ -8,13 +8,13 @@ test) unless marked *pending*.
 
 ```cmake
 # Standalone install: cmake --install build/<preset> --prefix build/install
-find_package(CyPylor 0.1 CONFIG REQUIRED)       # CMAKE_PREFIX_PATH=<CyPylor>/build/install
+find_package(CyPylor 0.2 CONFIG REQUIRED)       # CMAKE_PREFIX_PATH=<CyPylor>/build/install;<CySkalyr>;<CySokl>
 target_link_libraries(app PRIVATE CyPylor::CyPylor)
 ```
 
 | Target | When | Link |
 | --- | --- | --- |
-| `CyPylor::Core` | always | static, no dependency |
+| `CyPylor::Core` | always | static; `CySkalyr::CySkalyr` (public, static or shared, found by the package config through `find_dependency`; it finds CySokl) |
 | `CyPylor::Sdl3Devices` | `CyPylor_HAS_SDL3_DEVICES` | static; SDL3 (`SDL3::SDL3-static`) is link-only, found by the package config (installed next to CyPylor when CyPylor built it) |
 | `CyPylor::CySlynBridge` | `CyPylor_HAS_CYSLYN_BRIDGE` (opt-in) | static + `CySlyn::Core` |
 | `CyPylor::OpenXr` | `CyPylor_HAS_OPENXR` (opt-in, `CYPYLOR_ENABLE_OPENXR=ON`) | static; OpenXR headers were build-time only, no loader linked, nothing to find |
@@ -31,7 +31,8 @@ share/doc/CyPylor/LICENSE, Licensing.md, licenses/SDL3-zlib.txt
 share/doc/CyPylor/Documentation/{Documentation.html,DocAI.md,DocData/}
 ```
 
-Compatibility: `SameMajorVersion`. Compile definitions exported: `CYPYLOR_HAS_SDL3_DEVICES=1`
+Compatibility: `SameMajorVersion`. Built and validated against CySkalyr 0.6 and CySokl 0.2; use one
+copy of each per process (with their shared libraries on Windows, their DLLs next to the executable). Compile definitions exported: `CYPYLOR_HAS_SDL3_DEVICES=1`
 (via `Sdl3Devices`), `CYPYLOR_HAS_CYSLYN=1` (via `CySlynBridge`).
 
 ### Super-build (Cyngine)
@@ -45,7 +46,20 @@ As a subproject, `CYPYLOR_INSTALL` and `CYPYLOR_SDL3_INPUT_ONLY` default to OFF.
 added before CySlyn, it builds SDL3 itself; set `-DCYPYLOR_SDL3_INPUT_ONLY=OFF` in that case so
 the shared SDL3 keeps its video subsystem.
 
-## 2. Threading and frame contract
+## 2. Frame, units and maths
+
+* Cyngine's frame and units, as in every Cyngine library: +X forward, +Y right, +Z up,
+  left-handed, 1 unit = 1 cm. Vectors and rotations are `cyskalyr::Vec2`, `cyskalyr::Vec3`,
+  `cyskalyr::Quat` (no CyPylor alias).
+* Converted once, in the backends: gamepad gyroscope in rad/s about Cyngine's axes (left-handed
+  rotation sense), accelerometer in cm/s² (about +981 on Z at rest), OpenXR poses in cm in
+  Cyngine's frame relative to the reference space (f32: a tracking space, not a world position).
+  Touch positions stay normalized screen coordinates (y down).
+* Elementary functions come from CySkalyr (exact, the same bits on every platform): action
+  values, state hashes and replays match across Windows, Linux and Android
+  (`cypylor_fingerprints` freezes them).
+
+## 3. Threading and frame contract
 
 * Single-threaded API: `push*()`, `update()`, queries and context edits on the same thread
   (the game / input thread). Backends are polled from `update()`.
@@ -54,10 +68,10 @@ the shared SDL3 keeps its video subsystem.
   (512 actions, 2 048 bindings per player, 16 contexts per player, 32 devices, 4 096 queued
   events by default).
 * Fixed-step friendly; all timers use the `dt` passed to `update()`.
-* Cost reference: ~127 µs per `update()` for 256 actions × 4 players (3 200 bindings), MSVC
-  Release.
+* Cost reference: ~124 µs per `update()` for 256 actions × 4 players (3 200 bindings), MSVC
+  Release; ~165 µs on Meta Quest 3.
 
-## 3. Cyngine (engine integration)
+## 4. Cyngine (engine integration)
 
 ```cpp
 struct EngineInput {
@@ -103,7 +117,7 @@ its own action sets, set `OpenXrInputConfig::attachToSession = false` / `syncAct
 attach / sync `xrInput.actionSet()` together with them. Details:
 [GamepadHapticsAndHotas.md](GamepadHapticsAndHotas.md#xr-openxr--cyvr_ui).
 
-## 4. CySlyn (window library) — bridge contract
+## 5. CySlyn (window library) — bridge contract
 
 `CyPylor::CySlynBridge` keeps its event-forwarding interface independent of CySlyn.
 `CYPYLOR_ENABLE_CYSLYN` stays **OFF** by default; enabling the target requires a
@@ -136,7 +150,7 @@ Requirements on CySlyn:
 convenience can be added behind `CYPYLOR_HAS_CYSLYN`; enable with
 `python scripts/build.py --preset windows-msvc-cyslyn`.
 
-## 5. Cyphys (physics) — deterministic coupling
+## 6. Cyphys (physics) — deterministic coupling
 
 ```cpp
 cyphys::PhysicsWorld world(...);
@@ -160,32 +174,32 @@ void fixedStep(float dt) {             // one loop, one dt
 * `examples/DeterministicReplayDemo.cpp` shows the pattern with a stand-in body: live and replay
   positions are bit-identical.
 
-## 6. CyOrbe (ECS) — integration pattern
+## 7. CyOrbe (ECS) — integration pattern
 
 CyPylor has no dependency on CyOrbe. Recommended wiring:
 
 * One `InputSystem` resource owned by the world / engine (not per entity).
 * An input system in the earliest phase (before gameplay), e.g.
   `world.addSystem("Input", Phase::...)` running `input.update(dt)` on the main thread, then
-  copying the needed action states into components (`PlayerIntent { Vec2 move; bool jump; }`)
+  copying the needed action states into components (`PlayerIntent { cyskalyr::Vec2 move; bool jump; }`)
   of the entities tagged with a `PlayerIndex` component (0..7).
 * Gameplay systems read the components only, which keeps them parallel and replay-friendly
   (CyOrbe snapshots + CyPylor replays reproduce a session).
 * Context switches (vehicle enter / exit) are issued from structural sync points, never from
   parallel jobs.
 
-## 7. Data formats
+## 8. Data formats
 
 | Format | Magic / header | Versioning | Integrity |
 | --- | --- | --- | --- |
-| Replay | `CYPR` u16 version | `kReplayFormatVersion = 1` | CRC-32 |
+| Replay | `CYPR` u16 version | `kReplayFormatVersion = 2` (v1 refused: SDL / OpenXR axes, metres) | CRC-32 |
 | Bindings (binary) | `CYPB` u16 version | `kBindingFormatVersion = 1` | CRC-32 |
 | Bindings (text) | `cypylor-bindings 1` | same | parse validation |
 
 Ids are FNV-1a 64 of the action / context names: stable across builds and platforms, usable
 as `constexpr` (`"Jump"_action`).
 
-## 8. Validation status for consumers
+## 9. Validation status for consumers
 
 | Item | Status |
 | --- | --- |
@@ -194,6 +208,8 @@ as `constexpr` (`"Jump"_action`).
 | Install + `find_package(CyPylor CONFIG REQUIRED)` consumer | ✅ (see `docs/Validation.md`) |
 | Android arm64 (NDK 27.2, Clang `-Werror`) | ✅ compile / link; headless suites run on Meta Quest 3 (Android 14) |
 | Linux (Ubuntu 24.04 / WSL2, GCC 13.3 `-Werror`) | ✅ validate.py (Core only, full + measurements, examples, install, consumer) + ASan/UBSan |
-| macOS | ⏳ preset and CI job provided (`.github/workflows/ci.yml`), not executed yet |
+| Shared CySkalyr / CySokl (DLL / `.so`), MSVC ASan on instrumented CySkalyr / CySokl | ✅ Windows and Linux |
+| Same result bits on Windows, Linux and Android (`cypylor_fingerprints`) | ✅ |
+| macOS | ⏳ preset provided, not executed; the CI workflow does not provide CySkalyr / CySokl yet |
 | OpenXr adapter (fake runtime, MSVC + GCC ASan) | ✅; live headset run ⏳ (needs an XR application) |
 | CySlynBridge against real CySlyn | ⏳ pending CySlyn release |

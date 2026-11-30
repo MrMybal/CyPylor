@@ -7,9 +7,11 @@
 #include <SDL3/SDL.h>
 
 #include <array>
-#include <cmath>
 #include <cstdio>
 #include <mutex>
+
+#include <cyskalyr/conventions/CoordinateSystems.h>
+#include <cyskalyr/core/Scalar.h>
 
 namespace cypylor {
 
@@ -22,6 +24,12 @@ static_assert(static_cast<int>(GamepadAxis::RightTrigger) == SDL_GAMEPAD_AXIS_RI
 namespace {
 
 constexpr std::size_t kMaxSdlDevices = 32;
+
+/// SDL's gamepad sensor frame: +X right, +Y up, +Z toward the player (right-handed), metres
+/// (accelerometer in m/s^2, gyroscope in rad/s counter-clockwise about each axis). Same axes as
+/// OpenXR. Converted once here: Cyngine frame, cm/s^2, rad/s with Cyngine's rotation sense.
+constexpr cyskalyr::FrameConvention kSdlSensorFrame{{1, 2, 0}, {1, 1, -1}, 100.0};
+static_assert(kSdlSensorFrame.isValid() && kSdlSensorFrame.handedness() == -1);
 constexpr std::size_t kHotplugQueue = 64;
 
 enum class HotplugKind : std::uint8_t { Added, Removed, GamepadAdded };
@@ -45,8 +53,8 @@ struct SdlDevice {
     // Cached state for change detection (events are only emitted on change).
     std::array<float, kGamepadAxisCount> gpAxes{};
     std::uint32_t gpButtons = 0;
-    Vec3 gyroValue{};
-    Vec3 accelValue{};
+    cyskalyr::Vec3 gyroValue{};
+    cyskalyr::Vec3 accelValue{};
     std::array<TouchpadFinger, kMaxTouchpadFingers> fingers{};
     std::array<float, kMaxJoystickAxes> axes{};
     std::array<std::uint64_t, 2> buttons{};
@@ -55,7 +63,7 @@ struct SdlDevice {
 
 float normalizeAxis(Sint16 v) noexcept {
     const float f = static_cast<float>(v) / 32767.0f;
-    return f < -1.0f ? -1.0f : (f > 1.0f ? 1.0f : f);
+    return cyskalyr::clamp(f, -1.0f, 1.0f); // -32768 / 32767 is just below -1
 }
 
 Uint16 toMotor(float unit) noexcept {
@@ -65,7 +73,7 @@ Uint16 toMotor(float unit) noexcept {
     if (unit >= 1.0f) {
         return 0xFFFF;
     }
-    return static_cast<Uint16>(std::lround(unit * 65535.0f));
+    return static_cast<Uint16>(cyskalyr::roundToInt(unit * 65535.0f));
 }
 
 ControllerFamily familyOf(SDL_GamepadType type, Uint16 vendor) noexcept {
@@ -377,7 +385,8 @@ struct Sdl3DeviceBackend::Impl {
         if (d.sensorsOn) {
             float data[3] = {0.0f, 0.0f, 0.0f};
             if (d.gyro && SDL_GetGamepadSensorData(d.gamepad, SDL_SENSOR_GYRO, data, 3)) {
-                const Vec3 v{data[0], data[1], data[2]};
+                const cyskalyr::Vec3 v =
+                    cyskalyr::angularVelocityFromFrame(kSdlSensorFrame, cyskalyr::Vec3{data[0], data[1], data[2]});
                 if (!(v == d.gyroValue)) {
                     d.gyroValue = v;
                     out.pushRaw(makeRaw(RawEventType::GamepadSensor, d.id,
@@ -385,7 +394,8 @@ struct Sdl3DeviceBackend::Impl {
                 }
             }
             if (d.accel && SDL_GetGamepadSensorData(d.gamepad, SDL_SENSOR_ACCEL, data, 3)) {
-                const Vec3 v{data[0], data[1], data[2]};
+                const cyskalyr::Vec3 v =
+                    cyskalyr::pointFromFrame(kSdlSensorFrame, cyskalyr::Vec3{data[0], data[1], data[2]});
                 if (!(v == d.accelValue)) {
                     d.accelValue = v;
                     out.pushRaw(makeRaw(RawEventType::GamepadSensor, d.id,

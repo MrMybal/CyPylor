@@ -5,7 +5,7 @@ description: Reserve a recorder, save a session and verify replayed action state
 section: Manual / Integration
 parent: integration
 order: 5
-revision: 1
+revision: 2
 previous: rebinding
 next: integration
 ---
@@ -69,5 +69,9 @@ physics engine deterministic.
 
 The repository's `DeterministicReplayDemo.cpp` shows the coupling with a small
 stand-in body. Cyphys consumers should also enable their physics determinism
-settings. The `CYPR` version-1 recording format uses CRC-32; CRC is corruption
+settings. The `CYPR` version-2 recording format uses CRC-32; CRC is corruption
 detection, not authentication. The application owns file I/O and trust decisions.
+
+Version 2 stores values in Cyngine's frame and units. Loading a version-1 file
+(CyPylor 0.1: SDL / OpenXR axes, metres) returns `VersionMismatch` with a message
+that says so: record the session again. There is no conversion reader.

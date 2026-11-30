@@ -5,7 +5,7 @@ description: Find public headers, common signatures and error-handling contracts
 section: Reference
 parent: overview
 order: 7
-revision: 1
+revision: 2
 kind: api
 previous: integration
 next: troubleshooting
@@ -13,7 +13,9 @@ next: troubleshooting
 
 ## Headers and responsibilities {#headers}
 
-All names are in `cypylor`, with ID literals in `cypylor::literals`.
+All names are in `cypylor`, with ID literals in `cypylor::literals`. Vectors and
+rotations in the API are CySkalyr's (`cyskalyr::Vec2`, `cyskalyr::Vec3`,
+`cyskalyr::Quat`), with no CyPylor alias.
 `<cypylor/CyPylor.h>` is the Core umbrella. Include optional backend/bridge
 headers explicitly.
 

@@ -5,7 +5,7 @@ description: Réservez un enregistreur, sauvegardez une session et vérifiez les
 section: Manuel / Intégration
 parent: integration
 order: 5
-sourceRevision: 1
+sourceRevision: 2
 previous: rebinding
 next: integration
 ---
@@ -71,6 +71,11 @@ ne rend pas à lui seul un moteur physique arbitraire déterministe.
 
 L'exemple `DeterministicReplayDemo.cpp` du dépôt montre ce couplage avec un petit
 corps de substitution. Les consommateurs Cyphys doivent aussi activer les
-réglages de déterminisme physique. Le format d'enregistrement `CYPR` version 1
+réglages de déterminisme physique. Le format d'enregistrement `CYPR` version 2
 utilise CRC-32 ; ce CRC détecte les corruptions, sans authentifier les données.
 L'application gère les fichiers et les décisions de confiance.
+
+La version 2 stocke les valeurs dans le repère et les unités de Cyngine. Charger un
+fichier en version 1 (CyPylor 0.1 : axes SDL / OpenXR, mètres) renvoie
+`VersionMismatch` avec un message qui l'explique : enregistrez la session de
+nouveau. Il n'existe pas de lecteur de conversion.

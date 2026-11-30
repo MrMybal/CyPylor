@@ -80,7 +80,13 @@ Status InputRecording::load(std::span<const std::uint8_t> data) {
         return Status{StatusCode::ChecksumMismatch, "replay corrupted"};
     }
     Cursor c{data.first(body), 4};
-    if (c.get(2) != kReplayFormatVersion) {
+    const std::uint64_t version = c.get(2);
+    if (version == 1) {
+        return Status{StatusCode::VersionMismatch,
+                      "replay format 1 (CyPylor 0.1: SDL / OpenXR axes, metres) is no longer supported: "
+                      "record it again with this version"};
+    }
+    if (version != kReplayFormatVersion) {
         return Status{StatusCode::VersionMismatch, "unsupported replay version"};
     }
     const auto tickCount = static_cast<std::size_t>(c.get(4));

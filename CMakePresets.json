@@ -23,7 +23,18 @@
       "displayName": "Windows MSVC x64 (Core + Sdl3Devices + tests + examples)",
       "inherits": "base",
       "generator": "Visual Studio 17 2022",
-      "architecture": "x64"
+      "architecture": "x64",
+      "cacheVariables": {
+        "CMAKE_PREFIX_PATH": "${sourceDir}/../CySkalyr/build/install;${sourceDir}/../CySokl/build/install"
+      }
+    },
+    {
+      "name": "windows-msvc-shared",
+      "displayName": "Windows MSVC x64 with shared CySkalyr / CySokl (DLLs)",
+      "inherits": "windows-msvc-release",
+      "cacheVariables": {
+        "CMAKE_PREFIX_PATH": "${sourceDir}/../CySkalyr/build/install-shared;${sourceDir}/../CySokl/build/install-shared"
+      }
     },
     {
       "name": "windows-msvc-core",
@@ -73,7 +84,16 @@
       "inherits": "base",
       "generator": "Ninja",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_PREFIX_PATH": "${sourceDir}/../CySkalyr/build/install-linux;${sourceDir}/../CySokl/build/install-linux"
+      }
+    },
+    {
+      "name": "unix-shared",
+      "displayName": "Linux / macOS Release with shared CySkalyr / CySokl (Ninja)",
+      "inherits": "unix-release",
+      "cacheVariables": {
+        "CMAKE_PREFIX_PATH": "${sourceDir}/../CySkalyr/build/install-linux-shared;${sourceDir}/../CySokl/build/install-linux-shared"
       }
     },
     {
@@ -83,7 +103,8 @@
       "generator": "Ninja",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "CYPYLOR_SANITIZE_ADDRESS": "ON"
+        "CYPYLOR_SANITIZE_ADDRESS": "ON",
+        "CMAKE_PREFIX_PATH": "${sourceDir}/../CySkalyr/build/install-linux;${sourceDir}/../CySokl/build/install-linux"
       }
     }
   ],
@@ -91,6 +112,11 @@
     {
       "name": "windows-msvc-release",
       "configurePreset": "windows-msvc-release",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-msvc-shared",
+      "configurePreset": "windows-msvc-shared",
       "configuration": "Release"
     },
     {
@@ -123,6 +149,10 @@
       "configurePreset": "unix-release"
     },
     {
+      "name": "unix-shared",
+      "configurePreset": "unix-shared"
+    },
+    {
       "name": "unix-asan",
       "configurePreset": "unix-asan"
     }
@@ -131,6 +161,14 @@
     {
       "name": "windows-msvc-release",
       "configurePreset": "windows-msvc-release",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-msvc-shared",
+      "configurePreset": "windows-msvc-shared",
       "configuration": "Release",
       "output": {
         "outputOnFailure": true
@@ -172,6 +210,13 @@
     {
       "name": "unix-release",
       "configurePreset": "unix-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "unix-shared",
+      "configurePreset": "unix-shared",
       "output": {
         "outputOnFailure": true
       }

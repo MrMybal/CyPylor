@@ -181,7 +181,7 @@ void VirtualDeviceBackend::gamepadButton(DeviceId device, GamepadButton button, 
 void VirtualDeviceBackend::gamepadAxis(DeviceId device, GamepadAxis axis, float value) noexcept {
     raw(device, RawEventType::GamepadAxis, static_cast<std::uint16_t>(axis), 0, value);
 }
-void VirtualDeviceBackend::gamepadSensor(DeviceId device, GamepadSensor sensor, Vec3 value) noexcept {
+void VirtualDeviceBackend::gamepadSensor(DeviceId device, GamepadSensor sensor, cyskalyr::Vec3 value) noexcept {
     raw(device, RawEventType::GamepadSensor, static_cast<std::uint16_t>(sensor), 0, value.x,
         value.y, value.z);
 }

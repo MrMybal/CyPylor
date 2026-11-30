@@ -5,7 +5,7 @@
 #include <cstdint>
 
 #define CYPYLOR_VERSION_MAJOR 0
-#define CYPYLOR_VERSION_MINOR 1
+#define CYPYLOR_VERSION_MINOR 2
 #define CYPYLOR_VERSION_PATCH 0
 
 namespace cypylor {
@@ -19,10 +19,13 @@ struct Version {
 inline constexpr Version kVersion{CYPYLOR_VERSION_MAJOR, CYPYLOR_VERSION_MINOR,
                                   CYPYLOR_VERSION_PATCH};
 
-constexpr const char* versionString() noexcept { return "0.1.0"; }
+constexpr const char* versionString() noexcept { return "0.2.0"; }
 
 /// Version of the binary formats written by the replay recorder and the binding codecs.
-inline constexpr std::uint16_t kReplayFormatVersion = 1;
+/// Replay 2: values in Cyngine's frame and units (cm, cm/s^2; CySkalyr's exact maths). Version 1
+/// files (SDL / OpenXR axes, metres) are refused: there is no compatibility reader.
+inline constexpr std::uint16_t kReplayFormatVersion = 2;
+/// Bindings hold source references only (no coordinates, no units): unchanged.
 inline constexpr std::uint16_t kBindingFormatVersion = 1;
 
 } // namespace cypylor

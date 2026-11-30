@@ -17,8 +17,8 @@ enum class TouchPhase : std::uint8_t { Down = 0, Move, Up, Cancel };
 
 struct TouchPoint {
     std::uint32_t fingerId = 0;
-    Vec2 position{};      ///< normalized [0, 1] (x right, y down)
-    Vec2 startPosition{};
+    cyskalyr::Vec2 position{}; ///< normalized [0, 1] (x right, y down)
+    cyskalyr::Vec2 startPosition{};
     float pressure = 0.0f;
     bool active = false;
 };
@@ -44,8 +44,8 @@ struct GestureEvent {
     GesturePhase phase = GesturePhase::Instant;
     SwipeDirection direction = SwipeDirection::None;
     std::uint8_t fingerCount = 0;
-    Vec2 position{};     ///< gesture centroid (normalized)
-    Vec2 delta{};        ///< Drag: motion this frame; Swipe: total displacement
+    cyskalyr::Vec2 position{}; ///< gesture centroid (normalized)
+    cyskalyr::Vec2 delta{};    ///< Drag: motion this frame; Swipe: total displacement
     float scale = 1.0f;  ///< Pinch: distance ratio this frame (>1 = spread)
     float rotation = 0;  ///< Rotate: radians this frame (+ = counter-clockwise on screen)
 };
@@ -89,13 +89,13 @@ public:
     [[nodiscard]] std::uint8_t activeTouchCount() const noexcept;
     [[nodiscard]] std::span<const TouchPoint> touches() const noexcept { return touches_; }
     /// Position of the oldest active touch, or {} if none.
-    [[nodiscard]] bool primaryPosition(Vec2& out) const noexcept;
+    [[nodiscard]] bool primaryPosition(cyskalyr::Vec2& out) const noexcept;
     [[nodiscard]] double time() const noexcept { return time_; }
 
 private:
     struct Tracker {
         double startTime = 0.0;
-        Vec2 framePosition{}; ///< position at the start of the frame (drag delta)
+        cyskalyr::Vec2 framePosition{}; ///< position at the start of the frame (drag delta)
         bool moved = false;
         bool longPressFired = false;
         bool dragging = false;
@@ -112,7 +112,7 @@ private:
     std::size_t eventCount_ = 0;
     double time_ = 0.0;
     double lastTapTime_ = -1.0e9;
-    Vec2 lastTapPosition_{};
+    cyskalyr::Vec2 lastTapPosition_{};
     float prevPinchDistance_ = 0.0f;
     float prevPinchAngle_ = 0.0f;
     bool pinchActive_ = false;

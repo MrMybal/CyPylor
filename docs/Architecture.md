@@ -9,7 +9,7 @@ deterministic replays.
 
 | CMake target | Contents | Dependencies |
 | --- | --- | --- |
-| `CyPylor::Core` | Everything that evaluates input (devices model, actions, contexts, triggers, gestures, XR interface, rebinding + codecs, prompts, replay, `VirtualDeviceBackend`) | C++20 standard library only |
+| `CyPylor::Core` | Everything that evaluates input (devices model, actions, contexts, triggers, gestures, XR interface, rebinding + codecs, prompts, replay, `VirtualDeviceBackend`) | C++20, `CySkalyr::CySkalyr` (public: its types are in the API; brings CySokl) |
 | `CyPylor::Sdl3Devices` | `Sdl3DeviceBackend`: gamepads, HOTAS, sensors, touchpads, haptics through SDL3 | `Core` (public), `SDL3::SDL3-static` (private, link-only) |
 | `CyPylor::CySlynBridge` | `bridge::CySlynBridge`: CySlyn window input → `InputSystem` | `Core`, `CySlyn::Core` (opt-in, `CYPYLOR_ENABLE_CYSLYN=ON`) |
 | `CyPylor::CyPylor` | Umbrella: `Core` + `Sdl3Devices` when built | — |

@@ -99,10 +99,17 @@ struct Modifier {
     }
 };
 
-/// Per-instance runtime state (only Smooth uses it).
+/// Per-instance runtime state: Smooth's filtered value, and a memo of the last elementary function
+/// results. The memo is exact: a result is reused only when every input has the same bits, so it
+/// is the value that computing again would give. ResponseCurve memoizes pow per component (input,
+/// exponent -> result); Smooth memoizes its blend factor (dt, time constant -> 1 - exp(-dt / tau)).
 struct ModifierState {
-    float s[3] = {0.0f, 0.0f, 0.0f};
-    bool initialized = false;
+    float s[3] = {0.0f, 0.0f, 0.0f}; ///< Smooth: filtered value
+    float memoIn[3] = {0.0f, 0.0f, 0.0f};
+    float memoParam[3] = {0.0f, 0.0f, 0.0f};
+    float memoOut[3] = {0.0f, 0.0f, 0.0f};
+    bool initialized = false;                ///< Smooth: `s` holds a value
+    ModifierType memo = ModifierType::None; ///< which modifier filled the memo (None: empty)
 };
 
 /// Applies one modifier. `value.type` is preserved.

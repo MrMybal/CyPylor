@@ -9,6 +9,6 @@ if(NOT DEFINED ANDROID_NDK)
     set(ANDROID_NDK "$ENV{ANDROID_NDK_HOME}")
 endif()
 set(ANDROID_ABI "arm64-v8a" CACHE STRING "")
-set(ANDROID_PLATFORM "android-26" CACHE STRING "")
+set(ANDROID_PLATFORM "android-28" CACHE STRING "")  # API level of the CySkalyr / CySokl packages
 set(ANDROID_STL "c++_static" CACHE STRING "")
 include("${ANDROID_NDK}/build/cmake/android.toolchain.cmake")
