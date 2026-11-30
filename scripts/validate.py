@@ -10,7 +10,8 @@
   7. Consumer smoke test: find_package(CyPylor CONFIG REQUIRED) against the install prefix
 
 CySkalyr / CySokl come from installed packages (scripts/_deps.py): ../CySkalyr/build/install*,
-../CySokl/build/install*, or variants built into build/deps for Debug and sanitizer builds.
+../CySokl/build/install*, or variants built into build/deps for Debug and sanitizer builds (from
+the last commit of each repository).
 
 Exit code 0 only if every step passed.
 """

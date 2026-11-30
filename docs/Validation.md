@@ -8,7 +8,9 @@ python scripts/validate.py --measure --asan --openxr-include <OpenXR>/include
 
 CySkalyr 0.6 and CySokl 0.2 come from installed packages (`scripts/_deps.py`):
 `../CySkalyr/build/install*` and `../CySokl/build/install*`, or `CYSKALYR_PREFIX` / `CYSOKL_PREFIX`.
-Debug and sanitizer variants are built from their sources into `build/deps`.
+Debug and sanitizer variants are built into `build/deps` from the last commit of each repository
+(`git archive HEAD`, never from a working tree that may be half-way through a change); a new
+commit rebuilds them.
 
 Steps (stops at the first failure):
 

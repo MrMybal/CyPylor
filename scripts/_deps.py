@@ -6,16 +6,23 @@ Release builds use the packages installed next to the sibling sources:
   ../CySkalyr/build/install-android-<abi>       ../CySokl/build/install-android-<abi>       (Android)
 
 Configurations those packages cannot serve get packages of their own, built out of tree from the
-sibling sources into build/deps/ of THIS repository (nothing is written into CySokl or CySkalyr):
+sibling repositories into build/deps/ of THIS repository (nothing is written into CySokl or
+CySkalyr):
   - MSVC Debug: the debug CRT (/MDd) cannot link a Release (/MD) static library;
   - sanitizers: CySokl and CySkalyr must be instrumented as well.
+They are built from the LAST COMMIT of each repository (git archive HEAD), never from its working
+tree, which may be half-way through a change; a new commit rebuilds them.
 Overrides: CYSKALYR_PREFIX / CYSOKL_PREFIX (installed packages, used as they are), or
-CYSKALYR_SOURCE_DIR / CYSOKL_SOURCE_DIR (sources to build the variants from).
+CYSKALYR_SOURCE_DIR / CYSOKL_SOURCE_DIR (repositories to build the variants from; a directory that
+is not a git repository is built as it is).
 """
 import hashlib
+import io
 import os
 import platform
 import shutil
+import subprocess
+import tarfile
 from pathlib import Path
 
 from _tools import ROOT, find_tool, run
@@ -42,6 +49,32 @@ def _source_dir(package: str) -> Path:
     if not (path / "CMakeLists.txt").exists():
         raise SystemExit(f"error: {package} sources not found at {path} (set {package.upper()}_SOURCE_DIR)")
     return path
+
+
+def _git(source: Path, *args: str) -> subprocess.CompletedProcess:
+    # safe.directory: the repository may belong to another user (a Windows drive seen from WSL);
+    # it is only read.
+    return subprocess.run(["git", "-c", f"safe.directory={source.as_posix()}", "-C", str(source), *args],
+                          capture_output=True)
+
+
+def _head_commit(source: Path) -> str | None:
+    if shutil.which("git") is None:
+        return None
+    result = _git(source, "rev-parse", "--verify", "HEAD")
+    return result.stdout.decode().strip() if result.returncode == 0 else None
+
+
+def _export_commit(source: Path, commit: str, destination: Path) -> None:
+    result = _git(source, "archive", "--format=tar", commit)
+    if result.returncode != 0:
+        raise SystemExit(f"error: git archive {commit} failed in {source}: {result.stderr.decode().strip()}")
+    destination.mkdir(parents=True)
+    with tarfile.open(fileobj=io.BytesIO(result.stdout)) as archive:
+        if hasattr(tarfile, "data_filter"):
+            archive.extractall(destination, filter="data")
+        else:
+            archive.extractall(destination)
 
 
 def _fingerprint(source: Path) -> str:
@@ -71,13 +104,19 @@ def _build_variant(package: str, source: Path, config: str, shared: bool, asan: 
     variant = ROOT / "build" / "deps" / "-".join(parts)
     prefix = variant / "prefix"
     stamp = variant / "fingerprint.txt"
-    fingerprint = _fingerprint(source)
+    commit = _head_commit(source)
+    fingerprint = f"commit {commit}" if commit else _fingerprint(source)
     if stamp.exists() and stamp.read_text(encoding="utf-8").strip() == fingerprint and _version(prefix, package):
         return prefix
-    print(f"[cypylor] building {package} ({'-'.join(parts[1:])}) out of tree into {variant.relative_to(ROOT)}", flush=True)
-    for stale in (variant / "build", prefix):
+    origin = f"commit {commit[:12]}" if commit else "working tree (not a git repository)"
+    print(f"[cypylor] building {package} ({'-'.join(parts[1:])}) from {origin} into {variant.relative_to(ROOT)}",
+          flush=True)
+    for stale in (variant / "src", variant / "build", prefix):
         if stale.exists():
             shutil.rmtree(stale)
+    if commit:
+        _export_commit(source, commit, variant / "src")
+        source = variant / "src"
     cmake = find_tool("cmake")
     key = package.upper()
     cmd = [cmake, "-S", source, "-B", variant / "build", f"-DCMAKE_BUILD_TYPE={config}",
