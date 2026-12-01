@@ -1,6 +1,6 @@
 # CyPylor — Consumer Handoff (Cyngine, CyOrbe, Cyphys, CySlyn)
 
-Contract of **CyPylor 0.2.0** for the libraries and the engine that consume it.
+Contract of **CyPylor 0.2.1** for the libraries and the engine that consume it.
 Everything below is validated by `python scripts/validate.py` (install + `find_package` consumer
 test) unless marked *pending*.
 
@@ -31,7 +31,7 @@ share/doc/CyPylor/LICENSE, Licensing.md, licenses/SDL3-zlib.txt
 share/doc/CyPylor/Documentation/{Documentation.html,DocAI.md,DocData/}
 ```
 
-Compatibility: `SameMajorVersion`. Built and validated against CySkalyr 0.6 and CySokl 0.2; use one
+Compatibility: `SameMajorVersion`. Requires CySkalyr 0.6 or later (validated with 0.6, 0.7 and 0.10.0) and CySokl 0.2; use one
 copy of each per process (with their shared libraries on Windows, their DLLs next to the executable). Compile definitions exported: `CYPYLOR_HAS_SDL3_DEVICES=1`
 (via `Sdl3Devices`), `CYPYLOR_HAS_CYSLYN=1` (via `CySlynBridge`).
 

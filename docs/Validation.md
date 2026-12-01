@@ -6,7 +6,7 @@
 python scripts/validate.py --measure --asan --openxr-include <OpenXR>/include
 ```
 
-CySkalyr 0.6 and CySokl 0.2 come from installed packages (`scripts/_deps.py`):
+CySkalyr (0.6 or later; 0.10.0 for the results below) and CySokl 0.2 come from installed packages (`scripts/_deps.py`):
 `../CySkalyr/build/install*` and `../CySokl/build/install*`, or `CYSKALYR_PREFIX` / `CYSOKL_PREFIX`.
 Debug and sanitizer variants are built into `build/deps` from the last commit of each repository
 (`git archive HEAD`, never from a working tree that may be half-way through a change); a new
@@ -44,7 +44,10 @@ Android: `python scripts/build_android.py`, then the test executables through `a
 | `cypylor_openxr_input` | XR (opt-in) | `CyPylor::OpenXr` against a fake OpenXR runtime: entry points, action set / actions, bindings per profile (rejected profiles skipped), attach / sync, float / bool / vector2 / pose reads (converted to Cyngine's frame, cm), invalid tracking, inactive hand, haptics defaults and clamp, cooperative modes, teardown, 0 allocation per frame |
 | `cypylor_measurements` | 3 (opt-in) | µs/frame for 256 actions × 4 players + recorder, 0 allocation |
 
-## Reference results (2026-11-30, CyPylor 0.2.0, MSVC Release, `/W4 /WX`)
+## Reference results (2026-12-01, CyPylor 0.2.1 on CySkalyr 0.10.0, MSVC Release, `/W4 /WX`)
+
+The counts, the replay events and every frozen digest are the same as with CyPylor 0.2.0 on
+CySkalyr 0.6 and 0.7: CySkalyr 0.7 to 0.10 change no result CyPylor uses.
 
 | Suite | Checks |
 | --- | --- |
@@ -62,7 +65,8 @@ Android: `python scripts/build_android.py`, then the test executables through `a
 
 The same suites pass against the shared CySkalyr / CySokl and under AddressSanitizer (Debug).
 
-Measurements (256 actions × 4 players, 3 200 flattened bindings, 10 000 frames, idle machine):
+Measurements (256 actions × 4 players, 3 200 flattened bindings, 10 000 frames, idle machine,
+CyPylor 0.2.0; `update()` has not changed since):
 
 | Mode | avg | p50 | allocations |
 | --- | --- | --- | --- |

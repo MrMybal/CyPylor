@@ -5,7 +5,7 @@ description: Diagnostiquez les actions muettes, le matériel absent, les échecs
 section: Référence
 parent: overview
 order: 8
-sourceRevision: 2
+sourceRevision: 3
 previous: api
 next: licensing
 ---
@@ -28,7 +28,7 @@ la fenêtre.
 
 Ajoutez les préfixes d'installation de CySkalyr et de CySokl à `CMAKE_PREFIX_PATH`,
 ou définissez `CYSKALYR_PREFIX` / `CYSOKL_PREFIX` pour les scripts d'aide. CyPylor
-0.2 est compilée et validée avec CySkalyr 0.6 et CySokl 0.2. Pour Android, passez
+0.2 nécessite CySkalyr 0.6 ou ultérieure (validée avec la 0.10.0) et CySokl 0.2. Pour Android, passez
 `CySkalyr_DIR` et `CySokl_DIR` (la chaîne du NDK ne cherche que dans son sysroot) ;
 `build_android.py` le fait. Un CySkalyr partagé sous Windows exige ses DLL à côté
 de l'exécutable.

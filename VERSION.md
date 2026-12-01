@@ -1,5 +1,20 @@
 # CyPylor — Versions
 
+## 0.2.1 — 2026-12-01
+
+Patch release: no API, format or result change.
+
+* **CySkalyr 0.10.0**: CyPylor is built and validated against CySkalyr 0.10.0 (and
+  0.7.0) with CySokl 0.2 on Windows, Linux and Meta Quest 3. Every result is the
+  same bits as in 0.2.0 (frozen fingerprints unchanged). The minimum stays
+  CySkalyr 0.6.
+* **Dependency variants**: `scripts/_deps.py` builds the Debug and sanitizer
+  variants of CySkalyr / CySokl from the last commit of each repository
+  (`git archive HEAD`), never from a working tree in the middle of a change; a new
+  commit rebuilds them.
+* **Linux shared**: tests run without `LD_LIBRARY_PATH` (since CySkalyr 0.7 the
+  shared library carries a run path to CySokl); CyPylor had no workaround to remove.
+
 ## 0.2.0 — 2026-11-30
 
 CyPylor now runs on **CySkalyr 0.6**, Cyngine's maths library (with CySokl 0.2), and
