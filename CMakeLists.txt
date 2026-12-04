@@ -31,11 +31,12 @@ set(CYPYLOR_SDL3_SOURCE_DIR "" CACHE PATH
     "Local SDL3 source tree (e.g. ../third_party/SDL3). Never downloaded.")
 
 # CySkalyr (maths of the Cyngine ecosystem), which brings CySokl (foundation), C++20 and
-# -ffp-contract=off. Installed packages only, found through CMAKE_PREFIX_PATH (the presets and
-# scripts/build.py point at ../CySkalyr/build/install* and ../CySokl/build/install*). Static or
-# shared is the choice of the prefixes: one copy of each per process, never mixed.
+# -ffp-contract=off. Installed packages only, found through CMAKE_PREFIX_PATH: the presets and
+# scripts/build.py use the packages scripts/_deps.py builds into build/deps from the LAST COMMIT
+# of ../CySkalyr and ../CySokl. No minimum version is asked: CyPylor follows the latest. Static
+# or shared is the choice of the prefixes: one copy of each per process, never mixed.
 if(NOT TARGET CySkalyr::CySkalyr)
-    find_package(CySkalyr 0.6 CONFIG REQUIRED)
+    find_package(CySkalyr CONFIG REQUIRED)
 endif()
 get_target_property(_cypylor_cyskalyr_type CySkalyr::CySkalyr TYPE)
 

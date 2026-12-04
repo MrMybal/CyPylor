@@ -1,20 +1,19 @@
 """CySkalyr / CySokl packages for a CyPylor build (never downloaded).
 
-Release builds use the packages installed next to the sibling sources:
-  ../CySkalyr/build/install[-shared]            ../CySokl/build/install[-shared]            (Windows)
-  ../CySkalyr/build/install-linux[-shared]      ../CySokl/build/install-linux[-shared]      (Linux)
-  ../CySkalyr/build/install-android-<abi>       ../CySokl/build/install-android-<abi>       (Android)
+CyPylor always builds against the LAST COMMIT of the sibling repositories ../CySokl and
+../CySkalyr, whatever their version number: no minimum version is checked. Each desktop
+configuration (Release, Debug, shared, sanitizers) gets packages of its own, built out of tree
+into build/deps/ of THIS repository from `git archive HEAD` (nothing is written into CySokl or
+CySkalyr, and a working tree half-way through a change is never used). A new commit in either
+repository rebuilds them on the next build.
 
-Configurations those packages cannot serve get packages of their own, built out of tree from the
-sibling repositories into build/deps/ of THIS repository (nothing is written into CySokl or
-CySkalyr):
-  - MSVC Debug: the debug CRT (/MDd) cannot link a Release (/MD) static library;
-  - sanitizers: CySokl and CySkalyr must be instrumented as well.
-They are built from the LAST COMMIT of each repository (git archive HEAD), never from its working
-tree, which may be half-way through a change; a new commit rebuilds them.
+Android uses the packages installed next to the sibling sources
+(../CySkalyr/build/install-android-<abi>[-shared], ../CySokl/build/install-android-<abi>[-shared]),
+which need the NDK toolchain of those repositories.
+
 Overrides: CYSKALYR_PREFIX / CYSOKL_PREFIX (installed packages, used as they are), or
-CYSKALYR_SOURCE_DIR / CYSOKL_SOURCE_DIR (repositories to build the variants from; a directory that
-is not a git repository is built as it is).
+CYSKALYR_SOURCE_DIR / CYSOKL_SOURCE_DIR (repositories to build from; a directory that is not a
+git repository is built as it is).
 """
 import hashlib
 import io
@@ -26,10 +25,6 @@ import tarfile
 from pathlib import Path
 
 from _tools import ROOT, find_tool, run
-
-REQUIRED_CYSKALYR = (0, 6)
-REQUIRED_CYSOKL = (0, 2)
-
 
 def _version(prefix: Path, package: str):
     for version_file in prefix.rglob(f"{package}ConfigVersion.cmake"):
@@ -88,12 +83,10 @@ def _fingerprint(source: Path) -> str:
     return digest.hexdigest()
 
 
-def _check(prefix: Path, package: str, required) -> Path:
-    version = _version(prefix, package) if prefix.exists() else None
-    if version is None or version[0] != required[0] or version[:2] < required:
-        found = ".".join(map(str, version)) if version else "nothing"
-        raise SystemExit(f"error: {package} >= {required[0]}.{required[1]} needed in {prefix}, found {found}. "
-                         f"Rebuild it with that repository's scripts/build.py (or build_android.py).")
+def _check(prefix: Path, package: str) -> Path:
+    if not prefix.exists() or _version(prefix, package) is None:
+        raise SystemExit(f"error: no {package} package in {prefix}. "
+                         f"Build it with that repository's scripts (or set {package.upper()}_PREFIX).")
     return prefix
 
 
@@ -134,30 +127,34 @@ def _build_variant(package: str, source: Path, config: str, shared: bool, asan: 
 
 def dependency_prefixes(*, config: str = "Release", shared: bool = False, asan: bool = False,
                         android_abi: str | None = None) -> list[Path]:
-    """[CySkalyr prefix, CySokl prefix] for this configuration (building variants when needed)."""
+    """[CySkalyr prefix, CySokl prefix] for this configuration (building them when needed)."""
     explicit = (os.environ.get("CYSKALYR_PREFIX"), os.environ.get("CYSOKL_PREFIX"))
     if all(explicit):
-        return [_check(Path(explicit[0]).resolve(), "CySkalyr", REQUIRED_CYSKALYR),
-                _check(Path(explicit[1]).resolve(), "CySokl", REQUIRED_CYSOKL)]
+        return [_check(Path(explicit[0]).resolve(), "CySkalyr"), _check(Path(explicit[1]).resolve(), "CySokl")]
 
     if android_abi:
         name = f"install-android-{android_abi}" + ("-shared" if shared else "")
-        return [_check(_source_dir("CySkalyr") / "build" / name, "CySkalyr", REQUIRED_CYSKALYR),
-                _check(_source_dir("CySokl") / "build" / name, "CySokl", REQUIRED_CYSOKL)]
+        return [_check(_source_dir("CySkalyr") / "build" / name, "CySkalyr"),
+                _check(_source_dir("CySokl") / "build" / name, "CySokl")]
 
-    windows = platform.system() == "Windows"
-    if not ((windows and config == "Debug") or asan):
-        name = ("install" if windows else f"install-{_host_tag()}") + ("-shared" if shared else "")
-        return [_check(_source_dir("CySkalyr") / "build" / name, "CySkalyr", REQUIRED_CYSKALYR),
-                _check(_source_dir("CySokl") / "build" / name, "CySokl", REQUIRED_CYSOKL)]
-
-    generator = [] if windows else ["-G", "Ninja"]
-    cysokl = _check(_build_variant("CySokl", _source_dir("CySokl"), config, shared, asan, generator, []),
-                    "CySokl", REQUIRED_CYSOKL)
+    generator = [] if platform.system() == "Windows" else ["-G", "Ninja"]
+    cysokl = _check(_build_variant("CySokl", _source_dir("CySokl"), config, shared, asan, generator, []), "CySokl")
     cyskalyr = _check(_build_variant("CySkalyr", _source_dir("CySkalyr"), config, shared, asan, generator, [cysokl]),
-                      "CySkalyr", REQUIRED_CYSKALYR)
+                      "CySkalyr")
     return [cyskalyr, cysokl]
 
 
-def prefix_path_arg(prefixes) -> str:
-    return "-DCMAKE_PREFIX_PATH=" + ";".join(Path(p).as_posix() for p in prefixes)
+def _config_dir(prefix: Path, package: str) -> Path:
+    return next(Path(prefix).rglob(f"{package}ConfigVersion.cmake")).parent
+
+
+def dependency_args(prefixes) -> list[str]:
+    """CMake arguments selecting exactly these [CySkalyr, CySokl] packages.
+
+    CySkalyr_DIR / CySokl_DIR are given explicitly: a build directory configured earlier keeps
+    them in its cache, and would otherwise go on using an older package found there.
+    """
+    cyskalyr, cysokl = (Path(p) for p in prefixes)
+    return ["-DCMAKE_PREFIX_PATH=" + ";".join(Path(p).as_posix() for p in prefixes),
+            f"-DCySkalyr_DIR={_config_dir(cyskalyr, 'CySkalyr').as_posix()}",
+            f"-DCySokl_DIR={_config_dir(cysokl, 'CySokl').as_posix()}"]

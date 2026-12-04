@@ -9,7 +9,7 @@ Examples:
 import argparse
 import sys
 
-from _deps import dependency_prefixes, prefix_path_arg
+from _deps import dependency_args, dependency_prefixes
 from _tools import ROOT, build_parallel_args, default_preset, find_tool, run
 
 
@@ -30,7 +30,7 @@ def main() -> int:
 
     cmake = find_tool("cmake")
     deps = dependency_prefixes(config=args.config, shared=args.shared, asan=args.asan)
-    configure = [cmake, "--preset", args.preset, prefix_path_arg(deps)]
+    configure = [cmake, "--preset", args.preset, *dependency_args(deps)]
     if args.trace is not None:
         configure.append(f"-DCYPYLOR_TRACE={'ON' if args.trace else 'OFF'}")
     if args.sdl3_dir:

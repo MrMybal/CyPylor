@@ -9,9 +9,8 @@
   6. cmake --install into build/install
   7. Consumer smoke test: find_package(CyPylor CONFIG REQUIRED) against the install prefix
 
-CySkalyr / CySokl come from installed packages (scripts/_deps.py): ../CySkalyr/build/install*,
-../CySokl/build/install*, or variants built into build/deps for Debug and sanitizer builds (from
-the last commit of each repository).
+CySkalyr / CySokl are built into build/deps from the last commit of ../CySkalyr and ../CySokl
+(scripts/_deps.py), whatever their version.
 
 Exit code 0 only if every step passed.
 """
@@ -22,7 +21,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from _deps import dependency_prefixes, prefix_path_arg
+from _deps import dependency_args, dependency_prefixes
 from _tools import ROOT, build_parallel_args, default_preset, find_tool, run
 
 
@@ -62,7 +61,7 @@ def main() -> int:
     sdl3 = [f"-DCYPYLOR_SDL3_SOURCE_DIR={args.sdl3_dir}"] if args.sdl3_dir else []
     is_windows = os.name == "nt"
     static_deps = dependency_prefixes(config=args.config)
-    deps = [prefix_path_arg(static_deps)]
+    deps = dependency_args(static_deps)
     print("[validate.py] CySkalyr / CySokl: " + ", ".join(str(p) for p in static_deps), flush=True)
 
     # 1. Core only (no SDL3 at all).
@@ -97,7 +96,7 @@ def main() -> int:
     # 4. Shared CySkalyr / CySokl: one copy of each per process, through their DLLs / .so.
     if not args.skip_shared:
         shared_preset = "windows-msvc-shared" if is_windows else "unix-shared"
-        shared_extra = list(sdl3) + [prefix_path_arg(dependency_prefixes(config=args.config, shared=True))]
+        shared_extra = list(sdl3) + dependency_args(dependency_prefixes(config=args.config, shared=True))
         if args.openxr_include:
             shared_extra += ["-DCYPYLOR_ENABLE_OPENXR=ON", f"-DCYPYLOR_OPENXR_INCLUDE_DIR={args.openxr_include}"]
         configure_build_test(cmake, ctest, shared_preset, args.config, shared_extra)
@@ -106,7 +105,7 @@ def main() -> int:
     if args.asan:
         asan_preset = "windows-msvc-asan" if is_windows else "unix-asan"
         asan_extra = list(sdl3) + ["-DCYPYLOR_BUILD_EXAMPLES=OFF",
-                                   prefix_path_arg(dependency_prefixes(config="Debug", asan=True))]
+                                   *dependency_args(dependency_prefixes(config="Debug", asan=True))]
         if args.openxr_include:
             asan_extra += ["-DCYPYLOR_ENABLE_OPENXR=ON", f"-DCYPYLOR_OPENXR_INCLUDE_DIR={args.openxr_include}"]
         configure_build_test(cmake, ctest, asan_preset, "Debug", asan_extra)
