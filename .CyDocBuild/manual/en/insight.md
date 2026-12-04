@@ -5,7 +5,7 @@ description: Capture CyPylor timings and metrics in the application's shared tra
 section: Manual / Integration
 parent: integration
 order: 7
-revision: 1
+revision: 2
 previous: integration
 next: api
 ---
@@ -18,8 +18,8 @@ The default OFF build needs no CyInsightLib headers, download or runtime.
 Use `--no-trace` to disable a previously enabled build, then rebuild the library.
 
 The build reuses an existing `CyInsightLib::CyInsightLib` target or installed
-0.1.0 package. Otherwise it fetches the pinned integration revision
-`fc67532b4e4d4a848820e537b594ccb003ef3895` from the private CyInsightLib repository.
+0.1.1 package. Otherwise it fetches the pinned integration revision
+`bc844721f2c1be0d037cc506be4f7d0d921329a4` (tag `v0.1.1`) from the private CyInsightLib repository.
 Use the normal Git credential manager. `CYPYLOR_FETCH_CYINSIGHTLIB=OFF` requires
 an existing target/package; `FETCHCONTENT_SOURCE_DIR_CYINSIGHTLIB` accepts a
 local checkout.

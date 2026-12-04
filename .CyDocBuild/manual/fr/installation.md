@@ -5,7 +5,7 @@ description: Compilez Core ou le backend SDL3 et utilisez le paquet CMake instal
 section: Manuel
 parent: overview
 order: 1
-sourceRevision: 4
+sourceRevision: 5
 previous: overview
 next: actions
 ---
@@ -14,7 +14,7 @@ next: actions
 
 Utilisez CMake 3.24+, un compilateur C++20 et Python 3 pour les scripts d'aide.
 Core nécessite **CySkalyr** (la bibliothèque de maths de Cyngine) et **CySokl**, toujours à
-leur dernier commit (validée avec CySkalyr 0.11.0 et CySokl 0.3.0).
+leur dernier commit (validée avec CySkalyr 0.11.1 et CySokl 0.3.1).
 Les presets Windows ciblent Visual Studio 2022 x64. Ceux de Linux/macOS utilisent
 Ninja avec GCC ou Clang. La compilation croisée Android nécessite le NDK Android
 et sa chaîne CMake. Les presets Linux/macOS sont fournis ; ces plateformes doivent

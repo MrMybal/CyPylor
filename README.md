@@ -12,7 +12,7 @@
     </td>
     <td width="300" align="right" valign="top">
       <p><sub>Library license</sub><br><a href="LICENSE"><strong>MIT</strong></a></p>
-      <p><sub>Version</sub><br><a href="VERSION.md"><strong>0.3.0</strong></a><br><strong>Source distribution</strong></p>
+      <p><sub>Version</sub><br><a href="VERSION.md"><strong>0.3.1</strong></a><br><strong>Source distribution</strong></p>
       <p><sub>C++20 · Windows · Linux · macOS · Android</sub></p>
     </td>
   </tr>
@@ -26,7 +26,7 @@ player routing, rebinding and deterministic input replay. CyPylor does not own a
 window; Core has no third-party runtime dependency and builds on CySkalyr, Cyngine's
 maths library (+X forward, +Y right, +Z up, left-handed, centimetres).
 
-> **0.3.0 · Source distribution.** Read the [version notes and platform limitations](VERSION.md)
+> **0.3.1 · Source distribution.** Read the [version notes and platform limitations](VERSION.md)
 > before integrating. No Alpha/Beta/Stable maturity designation has been established.
 
 ## Use the library
@@ -78,8 +78,8 @@ registered contexts alive and use the API on the input/game thread.
 ## Installation
 
 Use CMake 3.24+, a C++20 compiler and Python 3 for helper scripts. Core requires
-**CySkalyr** and **CySokl**, always at their latest commit (validated with CySkalyr 0.11.0 and
-CySokl 0.3.0): the scripts build them from `../CySkalyr` and `../CySokl` into `build/deps`
+**CySkalyr** and **CySokl**, always at their latest commit (validated with CySkalyr 0.11.1 and
+CySokl 0.3.1): the scripts build them from `../CySkalyr` and `../CySokl` into `build/deps`
 (or take `CYSKALYR_PREFIX` / `CYSOKL_PREFIX`). Windows presets
 use Visual Studio 2022 x64; Linux/macOS presets use Ninja. Android requires its
 NDK. See the [platform limitations](VERSION.md#known-limitations).
@@ -101,7 +101,7 @@ Open `Documentation/Documentation.html` from the checkout for the complete
 English/French manual. GitHub's file preview does not execute the reader; open
 the local HTML after cloning/downloading the sources. Keep the whole
 `Documentation/` folder together. Reading needs no server or Node.js. The manual
-uses **CyDoc 0.2.0**; the CyPylor library is **0.3.0**.
+uses **CyDoc 0.2.0**; the CyPylor library is **0.3.1**.
 
 ## Debugging with CyInsightLib
 

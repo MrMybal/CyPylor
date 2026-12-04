@@ -5,7 +5,7 @@ description: Capturez les temps et métriques de CyPylor dans la session de tra�
 section: Manuel / Intégration
 parent: integration
 order: 7
-sourceRevision: 1
+sourceRevision: 2
 previous: integration
 next: api
 ---
@@ -19,8 +19,8 @@ CyInsightLib, ni téléchargement, ni runtime. Utilisez `--no-trace` pour désac
 un build précédemment activé, puis recompilez la bibliothèque.
 
 La compilation réutilise une cible `CyInsightLib::CyInsightLib` existante ou un
-paquet 0.1.0 installé. Sinon, elle récupère la révision d'intégration figée
-`fc67532b4e4d4a848820e537b594ccb003ef3895` du dépôt privé CyInsightLib.
+paquet 0.1.1 installé. Sinon, elle récupère la révision d'intégration figée
+`bc844721f2c1be0d037cc506be4f7d0d921329a4` (étiquette `v0.1.1`) du dépôt privé CyInsightLib.
 Utilisez le gestionnaire d'identifiants Git habituel. `CYPYLOR_FETCH_CYINSIGHTLIB=OFF`
 impose une cible/un paquet existant ; `FETCHCONTENT_SOURCE_DIR_CYINSIGHTLIB`
 accepte un checkout local.

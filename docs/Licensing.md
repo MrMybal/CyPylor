@@ -39,7 +39,7 @@ products shipping `CyPylor::Sdl3Devices` can include it in their third-party not
 ## Optional instrumentation
 
 `CYPYLOR_TRACE=ON` uses [CyInsightLib](https://github.com/MrMybal/CyInsightLib),
-MIT, at integration revision `fc67532b4e4d4a848820e537b594ccb003ef3895` or a
+MIT, at integration revision `bc844721f2c1be0d037cc506be4f7d0d921329a4` (v0.1.1) or a
 compatible application-provided package. Its runtime is common to the process.
 See [the full notice](../third_party/licenses/CyInsightLib-MIT.txt) and
 [deployment instructions](Insight.md#install-and-deploy).

@@ -48,12 +48,13 @@
         "CyPylor implementation (CYPYLOR_TRACE=ON)"
       ],
       "linkage": "Common runtime owned by the application; fallback is shared. No dependency with tracing OFF.",
-      "validated_version": "0.1.0",
-      "validated_commit": "fc67532b4e4d4a848820e537b594ccb003ef3895",
+      "validated_version": "0.1.1",
+      "validated_tag": "v0.1.1",
+      "validated_commit": "bc844721f2c1be0d037cc506be4f7d0d921329a4",
       "upstream": "https://github.com/MrMybal/CyInsightLib",
       "resolution_order": [
         "existing CyInsightLib::CyInsightLib target",
-        "find_package(CyInsightLib 0.1.0 CONFIG)",
+        "find_package(CyInsightLib 0.1.1 CONFIG)",
         "pinned FetchContent when CYPYLOR_FETCH_CYINSIGHTLIB=ON"
       ],
       "optional": true

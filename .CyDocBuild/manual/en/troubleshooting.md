@@ -5,7 +5,7 @@ description: Diagnose silent actions, missing hardware, capture failures and div
 section: Reference
 parent: overview
 order: 8
-revision: 4
+revision: 5
 previous: api
 next: licensing
 ---
@@ -27,7 +27,7 @@ does not forward window keyboard/mouse events.
 
 Add the CySkalyr and CySokl install prefixes to `CMAKE_PREFIX_PATH`, or set
 `CYSKALYR_PREFIX` / `CYSOKL_PREFIX` for the helper scripts. CyPylor follows
-the latest CySkalyr and CySokl (validated with CySkalyr 0.11.0 and CySokl 0.3.0). For Android, pass `CySkalyr_DIR` and
+the latest CySkalyr and CySokl (validated with CySkalyr 0.11.1 and CySokl 0.3.1). For Android, pass `CySkalyr_DIR` and
 `CySokl_DIR` (the NDK toolchain searches its sysroot only); `build_android.py`
 does it. A shared CySkalyr on Windows needs its DLLs next to the executable.
 

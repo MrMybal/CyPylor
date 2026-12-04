@@ -26,8 +26,8 @@ macro arguments are not evaluated. Rebuild existing archives when changing modes
 ## Reuse the application's runtime
 
 The provider reuses `CyInsightLib::CyInsightLib` if present, otherwise tries
-`find_package(CyInsightLib 0.1.0 CONFIG)`, then fetches the integration revision
-`fc67532b4e4d4a848820e537b594ccb003ef3895` from
+`find_package(CyInsightLib 0.1.1 CONFIG)`, then fetches the integration revision
+`bc844721f2c1be0d037cc506be4f7d0d921329a4` (tag `v0.1.1`) from
 [MrMybal/CyInsightLib](https://github.com/MrMybal/CyInsightLib).
 The fallback builds one shared runtime, with its tests/examples/install disabled.
 Those options are function-scoped. The application and instrumented modules must

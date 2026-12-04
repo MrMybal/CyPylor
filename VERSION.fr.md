@@ -1,5 +1,19 @@
 # CyPylor — Versions
 
+## 0.3.1 — 2026-12-04
+
+Version corrective : aucun changement d'API, de format ni de résultat.
+
+* **Dernières dépendances** : validée avec CySokl 0.3.1 (`b9a4545`) et CySkalyr 0.11.1
+  (`24ba251`) sous Windows et Linux, statique et partagée ; aucune empreinte figée ne change.
+* **CyInsightLib 0.1.1** : le fournisseur de trace demande `find_package(CyInsightLib 0.1.1)`
+  et récupère l'étiquette `v0.1.1` (`bc844721f2c1be0d037cc506be4f7d0d921329a4`), la révision
+  qu'épinglent CySokl et CySkalyr. Même texte de licence MIT.
+* **Windows, exécutifs partagés** : les DLL de CySkalyr, CySokl et CyInsightLib sont copiées à
+  côté des exécutables une seule fois, par une cible `cypylor_runtime_dlls` dont dépend chaque
+  exécutable. Une copie par exécutable après chaque édition de liens faisait échouer une
+  construction parallèle quand les DLL avaient changé (deux copies du même fichier à la fois).
+
 ## 0.3.0 — 2026-12-04
 
 Version mineure : un réglage nouveau (`Sdl3BackendConfig` s'agrandit), CySkalyr 0.11 et

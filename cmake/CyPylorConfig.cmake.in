@@ -8,7 +8,7 @@ set(CyPylor_HAS_OPENXR @CYPYLOR_HAS_OPENXR@)  # headers were build-time only: no
 set(CyPylor_HAS_TRACING @CYPYLOR_TRACE@)
 
 if(CyPylor_HAS_TRACING AND NOT TARGET CyInsightLib::CyInsightLib)
-    find_dependency(CyInsightLib 0.1.0 CONFIG)
+    find_dependency(CyInsightLib 0.1.1 CONFIG)
 endif()
 if(CyPylor_HAS_TRACING AND NOT TARGET CyPylor::InsightRuntime)
     add_library(CyPylor::InsightRuntime INTERFACE IMPORTED)
