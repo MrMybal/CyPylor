@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(CyPylor
-    VERSION 0.3.0
+    VERSION 0.3.1
     DESCRIPTION "Standalone C++20 Enhanced Input engine for Cyngine (window-independent)"
     LANGUAGES C CXX
 )
@@ -213,12 +213,37 @@ message(STATUS "CyPylor ${PROJECT_VERSION}: Core=ON Sdl3Devices=${CYPYLOR_HAS_SD
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
-# Shared CySkalyr / CySokl on Windows: put their DLLs next to every executable built here.
+# Shared CySkalyr / CySokl / CyInsightLib on Windows: put their DLLs next to every executable
+# built here. One target copies them once; every executable depends on it. A copy per
+# executable (POST_BUILD) made parallel builds race on the same destination files.
+if(WIN32)
+    set(_cypylor_runtime_dlls "")
+    foreach(_cypylor_dll_target IN ITEMS CySkalyr::CySkalyr CySokl::CySokl CyInsightLib::CyInsightLib
+                                         SDL3::SDL3-shared)
+        if(TARGET ${_cypylor_dll_target})
+            get_target_property(_cypylor_dll_type ${_cypylor_dll_target} TYPE)
+            if(_cypylor_dll_type STREQUAL "SHARED_LIBRARY")
+                list(APPEND _cypylor_runtime_dlls "$<TARGET_FILE:${_cypylor_dll_target}>")
+            endif()
+        endif()
+    endforeach()
+    if(_cypylor_runtime_dlls)
+        get_property(_cypylor_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+        if(_cypylor_multi_config)
+            set(_cypylor_runtime_dir "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>")
+        else()
+            set(_cypylor_runtime_dir "${CMAKE_CURRENT_BINARY_DIR}")
+        endif()
+        add_custom_target(cypylor_runtime_dlls
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${_cypylor_runtime_dir}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_cypylor_runtime_dlls} "${_cypylor_runtime_dir}"
+            COMMAND_EXPAND_LISTS
+            COMMENT "Copying the shared CySkalyr / CySokl / CyInsightLib runtimes")
+    endif()
+endif()
 function(cypylor_copy_runtime_dlls TARGET_NAME)
-    if(WIN32 AND (_cypylor_cyskalyr_type STREQUAL "SHARED_LIBRARY" OR _cypylor_insight_type STREQUAL "SHARED_LIBRARY"))
-        add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:${TARGET_NAME}> $<TARGET_FILE_DIR:${TARGET_NAME}>
-            COMMAND_EXPAND_LISTS)
+    if(TARGET cypylor_runtime_dlls)
+        add_dependencies(${TARGET_NAME} cypylor_runtime_dlls)
     endif()
 endfunction()
 
