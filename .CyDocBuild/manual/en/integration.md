@@ -5,9 +5,9 @@ description: Respect frame ordering, lifetimes, capacities and shared SDL3 owner
 section: Manual / Integration
 parent: overview
 order: 6
-revision: 1
+revision: 2
 previous: replay
-next: api
+next: insight
 ---
 
 ## Frame and lifetime contract {#frame-contract}

@@ -5,6 +5,15 @@ include(CMakeFindDependencyMacro)
 set(CyPylor_HAS_SDL3_DEVICES @CYPYLOR_HAS_SDL3_DEVICES@)
 set(CyPylor_HAS_CYSLYN_BRIDGE @CYPYLOR_HAS_CYSLYN_BRIDGE@)
 set(CyPylor_HAS_OPENXR @CYPYLOR_HAS_OPENXR@)  # headers were build-time only: nothing to find
+set(CyPylor_HAS_TRACING @CYPYLOR_TRACE@)
+
+if(CyPylor_HAS_TRACING AND NOT TARGET CyInsightLib::CyInsightLib)
+    find_dependency(CyInsightLib 0.1.0 CONFIG)
+endif()
+if(CyPylor_HAS_TRACING AND NOT TARGET CyPylor::InsightRuntime)
+    add_library(CyPylor::InsightRuntime INTERFACE IMPORTED)
+    set_property(TARGET CyPylor::InsightRuntime PROPERTY INTERFACE_LINK_LIBRARIES CyInsightLib::CyInsightLib)
+endif()
 
 # CyPylor::Core links CySkalyr::CySkalyr (which finds CySokl itself). Give the CySkalyr / CySokl
 # prefixes in CMAKE_PREFIX_PATH: the same linkage (static or shared) CyPylor was built with.

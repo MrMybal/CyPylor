@@ -4,6 +4,7 @@
 // Private OpenXR adapter. The only translation unit of CyPylor that includes OpenXR. Built with
 // XR_NO_PROTOTYPES: every entry point is resolved through the application's
 // xrGetInstanceProcAddr, so CyPylor never references the OpenXR loader.
+#include "core/Insight.h"
 #include "cypylor/backends/OpenXrInput.h"
 
 #include <openxr/openxr.h>
@@ -308,6 +309,7 @@ OpenXrInputSource::~OpenXrInputSource() { shutdown(); }
 bool OpenXrInputSource::initialized() const noexcept { return impl_->initialized; }
 
 Status OpenXrInputSource::initialize(const OpenXrHandles& handles, const OpenXrInputConfig& config) {
+    CYPYLOR_SCOPE("CyPylor::OpenXrInputSource::initialize");
     Impl& m = *impl_;
     if (m.initialized) {
         return Status{StatusCode::AlreadyExists, "OpenXR input source already initialized"};
@@ -395,12 +397,14 @@ Status OpenXrInputSource::initialize(const OpenXrHandles& handles, const OpenXrI
 }
 
 void OpenXrInputSource::shutdown() noexcept {
+    CYPYLOR_SCOPE("CyPylor::OpenXrInputSource::shutdown");
     if (impl_ && impl_->initialized) {
         impl_->destroy();
     }
 }
 
 Status OpenXrInputSource::beginFrame(std::int64_t displayTime) noexcept {
+    CYPYLOR_SCOPE("CyPylor::OpenXrInputSource::beginFrame");
     Impl& m = *impl_;
     if (!m.initialized) {
         return Status{StatusCode::NotInitialized, "OpenXR input source not initialized"};
@@ -492,6 +496,7 @@ void OpenXrInputSource::refreshInteractionProfile() noexcept {
 const char* OpenXrInputSource::interactionProfile() const noexcept { return impl_->profile.data(); }
 
 bool OpenXrInputSource::pollState(XrHand hand, XrControllerState& out) noexcept {
+    CYPYLOR_SCOPE("CyPylor::OpenXrInputSource::pollState");
     const auto h = static_cast<std::size_t>(hand);
     if (!impl_->initialized || h >= kXrHandCount) {
         out = XrControllerState{};
@@ -502,6 +507,7 @@ bool OpenXrInputSource::pollState(XrHand hand, XrControllerState& out) noexcept 
 }
 
 Status OpenXrInputSource::applyHaptic(XrHand hand, const XrHapticRequest& request) noexcept {
+    CYPYLOR_SCOPE("CyPylor::OpenXrInputSource::applyHaptic");
     Impl& m = *impl_;
     const auto h = static_cast<std::size_t>(hand);
     if (!m.initialized || h >= kXrHandCount) {
@@ -521,6 +527,7 @@ Status OpenXrInputSource::applyHaptic(XrHand hand, const XrHapticRequest& reques
 }
 
 Status OpenXrInputSource::stopHaptic(XrHand hand) noexcept {
+    CYPYLOR_SCOPE("CyPylor::OpenXrInputSource::stopHaptic");
     Impl& m = *impl_;
     const auto h = static_cast<std::size_t>(hand);
     if (!m.initialized || h >= kXrHandCount) {

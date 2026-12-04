@@ -5,9 +5,9 @@ description: Find public headers, common signatures and error-handling contracts
 section: Reference
 parent: overview
 order: 7
-revision: 2
+revision: 3
 kind: api
-previous: integration
+previous: insight
 next: troubleshooting
 ---
 

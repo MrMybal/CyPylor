@@ -1,5 +1,6 @@
 // CyPylor - Enhanced Input engine for Cyngine
 // Copyright (c) 2026 MrMybal CyberAlien - MIT License
+#include "core/Insight.h"
 #include "cypylor/devices/Touch.h"
 
 #include <cyskalyr/core/Angle.h>
@@ -176,6 +177,7 @@ void GestureRecognizer::onTouch(TouchPhase phase, std::uint32_t fingerId, float 
 }
 
 void GestureRecognizer::endFrame() noexcept {
+    CYPYLOR_SCOPE("CyPylor::GestureRecognizer::endFrame");
     int twoFingers[2] = {-1, -1};
     int active = 0;
     for (int i = 0; i < kMaxTouches; ++i) {

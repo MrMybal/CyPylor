@@ -13,6 +13,8 @@ out/
 *.exe
 __pycache__/
 *.pyc
+*.cytrace
+*.cytrace.*
 .DS_Store
 Thumbs.db
 

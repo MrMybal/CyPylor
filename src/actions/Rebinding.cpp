@@ -1,6 +1,7 @@
 // CyPylor - Enhanced Input engine for Cyngine
 // Copyright (c) 2026 MrMybal CyberAlien - MIT License
 #include "cypylor/actions/Rebinding.h"
+#include "core/Insight.h"
 
 #include <algorithm>
 
@@ -98,6 +99,7 @@ Status Rebinder::rebind(MappingContext& target, ActionId action, std::uint8_t sl
                         InputSource source, ConflictPolicy policy,
                         std::span<MappingContext* const> scope, BindingProfile* profile,
                         BindingConflict* firstConflict) {
+    CYPYLOR_SCOPE("CyPylor::Rebinder::rebind");
     const int index = target.findBinding(action, slot);
     if (index < 0) {
         return Status{StatusCode::NotFound, "no binding for (action, slot) in this context"};
@@ -121,6 +123,7 @@ Status Rebinder::rebind(MappingContext& target, ActionId action, std::uint8_t sl
     }
 
     if (total > 0 && policy == ConflictPolicy::Reject) {
+        CYPYLOR_LOG(Warning, "CyPylor::Rebinding", "Binding conflict rejected");
         return Status{StatusCode::Conflict, "source already bound to another action"};
     }
     if (total > 0 && (policy == ConflictPolicy::Swap || policy == ConflictPolicy::UnbindOther)) {

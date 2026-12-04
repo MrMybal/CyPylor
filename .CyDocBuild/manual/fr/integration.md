@@ -5,9 +5,9 @@ description: Respectez l'ordre de frame, les durées de vie, les capacités et l
 section: Manuel / Intégration
 parent: overview
 order: 6
-sourceRevision: 1
+sourceRevision: 2
 previous: replay
-next: api
+next: insight
 ---
 
 ## Contrat de frame et de durée de vie {#frame-contract}

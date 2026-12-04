@@ -29,6 +29,7 @@ mkdirSync(notices, { recursive: true });
 copyFileSync(join(root, 'LICENSE'), join(notices, 'CyDoc-MIT.txt'));
 copyFileSync(join(workspace, '../LICENSE'), join(notices, 'CyPylor-MIT.txt'));
 copyFileSync(join(workspace, '../third_party/licenses/SDL3-zlib.txt'), join(notices, 'SDL3-zlib.txt'));
+copyFileSync(join(workspace, '../third_party/licenses/CyInsightLib-MIT.txt'), join(notices, 'CyInsightLib-MIT.txt'));
 for (const [name, file, output] of [
   ['marked', 'LICENSE.md', 'marked-MIT.txt'],
   ['prismjs', 'LICENSE', 'PrismJS-MIT.txt'],

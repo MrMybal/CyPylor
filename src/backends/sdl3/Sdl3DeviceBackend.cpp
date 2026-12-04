@@ -2,6 +2,7 @@
 // Copyright (c) 2026 MrMybal CyberAlien - MIT License
 //
 // Private SDL3 backend. This is the ONLY translation unit of CyPylor that includes SDL3.
+#include "core/Insight.h"
 #include "cypylor/backends/Sdl3Devices.h"
 
 #include <SDL3/SDL.h>
@@ -456,6 +457,7 @@ const Sdl3BackendConfig& Sdl3DeviceBackend::config() const noexcept { return imp
 bool Sdl3DeviceBackend::initialized() const noexcept { return impl_->initialized; }
 
 Status Sdl3DeviceBackend::initialize(IInputSink& sink, std::uint8_t backendSlot) {
+    CYPYLOR_SCOPE("CyPylor::Sdl3DeviceBackend::initialize");
     Impl& m = *impl_;
     if (m.initialized) {
         return Status{StatusCode::AlreadyExists, "SDL3 backend already initialized"};
@@ -499,6 +501,7 @@ Status Sdl3DeviceBackend::initialize(IInputSink& sink, std::uint8_t backendSlot)
 }
 
 void Sdl3DeviceBackend::shutdown() noexcept {
+    CYPYLOR_SCOPE("CyPylor::Sdl3DeviceBackend::shutdown");
     Impl& m = *impl_;
     if (!m.initialized) {
         return;
@@ -524,6 +527,7 @@ void Sdl3DeviceBackend::shutdown() noexcept {
 }
 
 void Sdl3DeviceBackend::poll(IInputSink& sink) noexcept {
+    CYPYLOR_SCOPE("CyPylor::Sdl3DeviceBackend::poll");
     Impl& m = *impl_;
     if (!m.initialized) {
         return;
@@ -554,6 +558,7 @@ void Sdl3DeviceBackend::poll(IInputSink& sink) noexcept {
 }
 
 Status Sdl3DeviceBackend::setRumble(DeviceId device, const RumbleRequest& r) noexcept {
+    CYPYLOR_SCOPE("CyPylor::Sdl3DeviceBackend::setRumble");
     SdlDevice* d = impl_->find(device);
     if (!d) {
         return Status{StatusCode::NotFound, "unknown SDL3 device"};
@@ -564,6 +569,7 @@ Status Sdl3DeviceBackend::setRumble(DeviceId device, const RumbleRequest& r) noe
 }
 
 Status Sdl3DeviceBackend::setTriggerRumble(DeviceId device, const TriggerRumbleRequest& r) noexcept {
+    CYPYLOR_SCOPE("CyPylor::Sdl3DeviceBackend::setTriggerRumble");
     SdlDevice* d = impl_->find(device);
     if (!d) {
         return Status{StatusCode::NotFound, "unknown SDL3 device"};
@@ -574,6 +580,7 @@ Status Sdl3DeviceBackend::setTriggerRumble(DeviceId device, const TriggerRumbleR
 }
 
 Status Sdl3DeviceBackend::setLed(DeviceId device, LedColor c) noexcept {
+    CYPYLOR_SCOPE("CyPylor::Sdl3DeviceBackend::setLed");
     SdlDevice* d = impl_->find(device);
     if (!d) {
         return Status{StatusCode::NotFound, "unknown SDL3 device"};
@@ -599,6 +606,7 @@ Status Sdl3DeviceBackend::setAdaptiveTriggers(DeviceId device, const AdaptiveTri
 }
 
 Status Sdl3DeviceBackend::setSensorsEnabled(DeviceId device, bool enabled) noexcept {
+    CYPYLOR_SCOPE("CyPylor::Sdl3DeviceBackend::setSensorsEnabled");
     SdlDevice* d = impl_->find(device);
     if (!d) {
         return Status{StatusCode::NotFound, "unknown SDL3 device"};

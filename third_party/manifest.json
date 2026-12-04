@@ -1,6 +1,6 @@
 {
   "project": "CyPylor",
-  "policy": "No network download at CMake configure time. Third-party sources are resolved locally.",
+  "policy": "Native hardware sources are resolved locally. Optional tracing may fetch the pinned CyInsightLib revision when explicitly enabled.",
   "dependencies": [
     {
       "name": "SDL3",
@@ -37,6 +37,24 @@
         "CYPYLOR_OPENXR_INCLUDE_DIR (e.g. ../third_party/OpenXR/include)",
         "third_party/openxr/include/ inside this repository",
         "find_package(OpenXR CONFIG)"
+      ],
+      "optional": true
+    },
+    {
+      "name": "CyInsightLib",
+      "license": "MIT",
+      "license_file": "third_party/licenses/CyInsightLib-MIT.txt",
+      "used_by": [
+        "CyPylor implementation (CYPYLOR_TRACE=ON)"
+      ],
+      "linkage": "Common runtime owned by the application; fallback is shared. No dependency with tracing OFF.",
+      "validated_version": "0.1.0",
+      "validated_commit": "fc67532b4e4d4a848820e537b594ccb003ef3895",
+      "upstream": "https://github.com/MrMybal/CyInsightLib",
+      "resolution_order": [
+        "existing CyInsightLib::CyInsightLib target",
+        "find_package(CyInsightLib 0.1.0 CONFIG)",
+        "pinned FetchContent when CYPYLOR_FETCH_CYINSIGHTLIB=ON"
       ],
       "optional": true
     }

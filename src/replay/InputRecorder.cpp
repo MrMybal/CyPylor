@@ -1,5 +1,6 @@
 // CyPylor - Enhanced Input engine for Cyngine
 // Copyright (c) 2026 MrMybal CyberAlien - MIT License
+#include "core/Insight.h"
 #include "cypylor/replay/InputRecorder.h"
 #include "cypylor/core/Hash.h"
 #include "cypylor/core/Version.h"
@@ -41,6 +42,7 @@ struct Cursor {
 } // namespace
 
 Status InputRecording::save(std::vector<std::uint8_t>& out) const {
+    CYPYLOR_SCOPE("CyPylor::InputRecording::save");
     out.clear();
     out.reserve(16 + ticks.size() * 28 + events.size() * 24);
     for (char c : kReplayMagic) {
@@ -71,6 +73,7 @@ Status InputRecording::save(std::vector<std::uint8_t>& out) const {
 }
 
 Status InputRecording::load(std::span<const std::uint8_t> data) {
+    CYPYLOR_SCOPE("CyPylor::InputRecording::load");
     if (data.size() < 4 + 2 + 4 + 4 + 4 || std::memcmp(data.data(), kReplayMagic, 4) != 0) {
         return Status{StatusCode::ParseError, "not a CYPR replay"};
     }
@@ -129,6 +132,7 @@ Status InputRecording::load(std::span<const std::uint8_t> data) {
 }
 
 void InputRecorder::start(std::size_t reserveTicks, std::size_t reserveEvents, bool allowGrowth) {
+    CYPYLOR_SCOPE("CyPylor::InputRecorder::start");
     data_.clear();
     data_.ticks.reserve(reserveTicks);
     data_.events.reserve(reserveEvents);
@@ -153,6 +157,7 @@ void InputRecorder::onEvent(const RawInputEvent& event) noexcept {
     if (data_.events.size() == data_.events.capacity() && !allowGrowth_) {
         overflowed_ = true;
         recording_ = false; // a truncated recording would not replay deterministically
+        CYPYLOR_LOG(Warning, "CyPylor::Recorder", "Recording stopped: event capacity exceeded");
         return;
     }
     data_.events.push_back(event);
@@ -165,6 +170,7 @@ void InputRecorder::onTickEnd(std::uint64_t tickIndex, float dt, std::uint64_t s
     if (data_.ticks.size() == data_.ticks.capacity() && !allowGrowth_) {
         overflowed_ = true;
         recording_ = false;
+        CYPYLOR_LOG(Warning, "CyPylor::Recorder", "Recording stopped: tick capacity exceeded");
         return;
     }
     InputRecording::Tick t;

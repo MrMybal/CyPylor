@@ -103,6 +103,13 @@ the local HTML after cloning/downloading the sources. Keep the whole
 `Documentation/` folder together. Reading needs no server or Node.js. The manual
 uses **CyDoc 0.2.0**; the CyPylor library is **0.2.1**.
 
+## Debugging with CyInsightLib
+
+Use `python scripts/build.py --trace` to enable CyPylor-only instrumentation. The
+application owns the session and shares one compatible runtime with its modules.
+The default OFF mode has no CyInsightLib dependency. See the [integration guide](docs/Insight.md)
+and [tracing manual](Documentation/Documentation.html#/en/insight).
+
 ## Source builds and optional libraries
 
 <details>
@@ -150,6 +157,7 @@ Preserve complete notices for the components you redistribute.
 | --- | --- | --- |
 | CySkalyr 0.6 · CySokl 0.2 (Cyngine) | MIT, shipped with their packages | Maths and support libraries linked by Core; their types are part of the API |
 | [SDL3](https://github.com/libsdl-org/SDL) | [zlib](third_party/licenses/SDL3-zlib.txt) | Optional native Sdl3Devices backend; privately linked; absent from Core |
+| [CyInsightLib](https://github.com/MrMybal/CyInsightLib) | [MIT](third_party/licenses/CyInsightLib-MIT.txt) | Optional shared tracing runtime when `CYPYLOR_TRACE=ON` |
 | [CyDoc 0.2.0](https://github.com/MrMybal/CyDoc) | [MIT](Documentation/DocData/licenses/CyDoc-MIT.txt) | Documentation reader and generation; not linked into C++ |
 | [marked](https://github.com/markedjs/marked) | [MIT](Documentation/DocData/licenses/marked-MIT.txt) | Documentation generation only |
 | [PrismJS](https://github.com/PrismJS/prism) | [MIT](Documentation/DocData/licenses/PrismJS-MIT.txt) | Code highlighting during generation |

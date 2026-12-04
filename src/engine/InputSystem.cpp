@@ -1,5 +1,6 @@
 // CyPylor - Enhanced Input engine for Cyngine
 // Copyright (c) 2026 MrMybal CyberAlien - MIT License
+#include "core/Insight.h"
 #include "cypylor/engine/InputSystem.h"
 #include "cypylor/replay/InputRecorder.h"
 
@@ -25,6 +26,13 @@ constexpr std::uint16_t kInvalidSlot = 0xFFFF;
 constexpr std::uint16_t kXrActiveCode = 0xFF;
 /// Analog motion beyond this marks a device as "last active" (prompt switching).
 constexpr float kActivityThreshold = 0.25f;
+
+CYPYLOR_COUNTER_DEFINE(kTraceEvents, "CyPylor.EventsProcessed", "events");
+CYPYLOR_COUNTER_DEFINE(kTraceDropped, "CyPylor.DroppedEvents", "events");
+CYPYLOR_COUNTER_DEFINE(kTraceBindings, "CyPylor.ActiveBindings", "bindings");
+CYPYLOR_COUNTER_DEFINE(kTraceRebuilds, "CyPylor.MappingRebuilds", "rebuilds");
+CYPYLOR_VALUE_DEFINE(kTraceTick, "CyPylor.Tick", "ticks", UInt64);
+CYPYLOR_VALUE_DEFINE(kTraceDelta, "CyPylor.DeltaTime", "s", Double);
 
 struct BindingInstance {
     const MappingContext* context = nullptr;
@@ -241,6 +249,7 @@ struct InputSystem::Impl final : IActionStateLookup {
     }
 
     void rebuild(PlayerData& p) noexcept {
+        CYPYLOR_SCOPE("CyPylor::InputSystem::RebuildMappings");
         ++stats.rebuilds;
         const std::size_t actionCount = actions.size();
         bindingScratch.clear();
@@ -737,6 +746,7 @@ void InputSystem::Impl::applyEvent(const RawInputEvent& e) noexcept {
 }
 
 void InputSystem::Impl::pollXr() noexcept {
+    CYPYLOR_SCOPE("CyPylor::InputSystem::Impl::pollXr");
     if (!xr) {
         return;
     }
@@ -1011,6 +1021,7 @@ InputValue InputSystem::Impl::read(const PlayerData& p, InputSource s) const noe
 // Evaluation
 // ---------------------------------------------------------------------------
 void InputSystem::Impl::evaluatePlayer(PlayerIndex index, float dt) noexcept {
+    CYPYLOR_SCOPE("CyPylor::InputSystem::Impl::evaluatePlayer");
     PlayerData& p = players[index];
     evalPlayer = index;
     const bool suppress = (captureStatus == CaptureStatus::Listening && captureOptions.blockActionsWhileListening) ||
@@ -1139,6 +1150,7 @@ void detail::releaseBackendFromHost(InputSystem& host, IDeviceBackend& backend) 
 const InputSystemConfig& InputSystem::config() const noexcept { return impl_->config; }
 
 Status InputSystem::registerAction(const InputActionDesc& desc) {
+    CYPYLOR_SCOPE("CyPylor::InputSystem::registerAction");
     Impl& m = *impl_;
     if (!desc.id.valid()) {
         return Status{StatusCode::InvalidArgument, "action id is zero"};
@@ -1252,6 +1264,7 @@ void InputSystem::refreshMappings() noexcept {
 }
 
 Status InputSystem::addBackend(IDeviceBackend& backend) {
+    CYPYLOR_SCOPE("CyPylor::InputSystem::addBackend");
     Impl& m = *impl_;
     for (std::size_t i = 0; i < m.backends.size(); ++i) {
         if (m.backends[i] == &backend) {
@@ -1452,54 +1465,68 @@ void InputSystem::releaseAll() noexcept {
 }
 
 void InputSystem::update(float dt) noexcept {
+    CYPYLOR_SCOPE("CyPylor::InputSystem::update");
     Impl& m = *impl_;
     m.devices.beginFrame();
     m.gestures.beginFrame(dt);
 
-    for (IDeviceBackend* b : m.backends) {
-        if (b) {
-            b->poll(*this);
+    {
+        CYPYLOR_SCOPE("CyPylor::InputSystem::PollBackends");
+        for (IDeviceBackend* b : m.backends) {
+            if (b) {
+                b->poll(*this);
+            }
         }
+        m.pollXr();
     }
-    m.pollXr();
 
     if (m.captureStatus == CaptureStatus::Listening) {
         m.captureTimer += dt;
         if (m.captureOptions.timeoutSeconds > 0.0f && m.captureTimer >= m.captureOptions.timeoutSeconds) {
             m.captureStatus = CaptureStatus::TimedOut;
             m.captureEndTick = m.tick;
+            CYPYLOR_LOG(Warning, "CyPylor::Capture", "Input capture timed out");
         }
     }
 
     std::uint32_t processed = 0;
-    while (m.queueCount > 0) {
-        const RawInputEvent e = m.queue[m.queueHead];
-        m.queueHead = (m.queueHead + 1) % m.queue.size();
-        --m.queueCount;
-        if (m.recorder) {
-            m.recorder->onEvent(e);
+    {
+        CYPYLOR_SCOPE("CyPylor::InputSystem::ProcessEvents");
+        while (m.queueCount > 0) {
+            const RawInputEvent e = m.queue[m.queueHead];
+            m.queueHead = (m.queueHead + 1) % m.queue.size();
+            --m.queueCount;
+            if (m.recorder) {
+                m.recorder->onEvent(e);
+            }
+            m.applyEvent(e);
+            ++processed;
         }
-        m.applyEvent(e);
-        ++processed;
+        m.gestures.endFrame();
     }
-    m.gestures.endFrame();
 
-    bool rebuilt = false;
-    for (auto& p : m.players) {
-        if (m.isStale(p)) {
-            m.rebuild(p);
-            rebuilt = true;
+    {
+        CYPYLOR_SCOPE("CyPylor::InputSystem::PrepareMappings");
+        bool rebuilt = false;
+        for (auto& p : m.players) {
+            if (m.isStale(p)) {
+                m.rebuild(p);
+                rebuilt = true;
+            }
         }
+        if (rebuilt) {
+            m.refreshStats();
+        }
+        m.buildPlayerDeviceLists();
     }
-    if (rebuilt) {
-        m.refreshStats();
-    }
-    m.buildPlayerDeviceLists();
 
-    for (PlayerIndex i = 0; i < kMaxPlayers; ++i) {
-        PlayerData& p = m.players[i];
-        if (!p.contexts.empty() || p.needsSettle) {
-            m.evaluatePlayer(i, dt);
+    {
+        CYPYLOR_SCOPE("CyPylor::InputSystem::EvaluateActions");
+        for (PlayerIndex i = 0; i < kMaxPlayers; ++i) {
+            PlayerData& p = m.players[i];
+            if (!p.contexts.empty() || p.needsSettle) {
+                m.evaluatePlayer(i, dt);
+            }
         }
     }
 
@@ -1516,8 +1543,15 @@ void InputSystem::update(float dt) noexcept {
 
     m.stats.lastFrameEvents = processed;
     if (m.recorder) {
+        CYPYLOR_SCOPE("CyPylor::InputSystem::RecordTick");
         m.recorder->onTickEnd(m.tick, dt, stateHash());
     }
+    CYPYLOR_COUNTER_SET(kTraceEvents, processed);
+    CYPYLOR_COUNTER_SET(kTraceDropped, m.stats.droppedEvents);
+    CYPYLOR_COUNTER_SET(kTraceBindings, m.stats.activeBindings);
+    CYPYLOR_COUNTER_SET(kTraceRebuilds, m.stats.rebuilds);
+    CYPYLOR_VALUE_SET(kTraceTick, m.tick);
+    CYPYLOR_VALUE_SET(kTraceDelta, dt);
     ++m.tick;
 }
 
@@ -1648,6 +1682,7 @@ Status InputSystem::playXrHaptic(XrHand hand, const XrHapticRequest& request) no
 }
 
 Status InputSystem::beginCapture(const CaptureOptions& options) noexcept {
+    CYPYLOR_SCOPE("CyPylor::InputSystem::beginCapture");
     Impl& m = *impl_;
     m.captureOptions = options;
     m.captureStatus = CaptureStatus::Listening;

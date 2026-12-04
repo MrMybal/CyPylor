@@ -1,5 +1,6 @@
 // CyPylor - Enhanced Input engine for Cyngine
 // Copyright (c) 2026 MrMybal CyberAlien - MIT License
+#include "core/Insight.h"
 #include "cypylor/actions/Rebinding.h"
 #include "cypylor/core/Hash.h"
 #include "cypylor/core/Version.h"
@@ -113,6 +114,7 @@ std::string_view token(std::string_view& rest) noexcept {
 // Text codec
 // ---------------------------------------------------------------------------
 Status TextBindingCodec::encode(const BindingProfile& profile, std::vector<std::uint8_t>& out) const {
+    CYPYLOR_SCOPE("CyPylor::TextBindingCodec::encode");
     std::string text;
     char line[256];
     std::snprintf(line, sizeof(line), "%s %u\nprofile %s\n", kTextHeader,
@@ -133,6 +135,7 @@ Status TextBindingCodec::encode(const BindingProfile& profile, std::vector<std::
 }
 
 Status TextBindingCodec::decode(std::span<const std::uint8_t> data, BindingProfile& out) const {
+    CYPYLOR_SCOPE("CyPylor::TextBindingCodec::decode");
     std::string_view text(reinterpret_cast<const char*>(data.data()), data.size());
     BindingProfile result;
     bool headerSeen = false;
@@ -190,6 +193,7 @@ Status TextBindingCodec::decode(std::span<const std::uint8_t> data, BindingProfi
 // Binary codec
 // ---------------------------------------------------------------------------
 Status BinaryBindingCodec::encode(const BindingProfile& profile, std::vector<std::uint8_t>& out) const {
+    CYPYLOR_SCOPE("CyPylor::BinaryBindingCodec::encode");
     out.clear();
     for (char c : kBinaryMagic) {
         out.push_back(static_cast<std::uint8_t>(c));
@@ -212,6 +216,7 @@ Status BinaryBindingCodec::encode(const BindingProfile& profile, std::vector<std
 }
 
 Status BinaryBindingCodec::decode(std::span<const std::uint8_t> data, BindingProfile& out) const {
+    CYPYLOR_SCOPE("CyPylor::BinaryBindingCodec::decode");
     if (data.size() < 4 + 2 + 2 + 4 + 4 || std::memcmp(data.data(), kBinaryMagic, 4) != 0) {
         return Status{StatusCode::ParseError, "not a CYPB bindings blob"};
     }

@@ -5,9 +5,9 @@ description: Retrouvez les en-têtes publics, les signatures courantes et les co
 section: Référence
 parent: overview
 order: 7
-sourceRevision: 2
+sourceRevision: 3
 kind: api
-previous: integration
+previous: insight
 next: troubleshooting
 ---
 

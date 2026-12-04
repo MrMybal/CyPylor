@@ -8,6 +8,7 @@ project(CyPylor
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/CyInsightProvider.cmake")
 
 option(CYPYLOR_BUILD_TESTS "Build CyPylor unit and regression tests" OFF)
 option(CYPYLOR_BUILD_EXAMPLES "Build CyPylor example programs" OFF)
@@ -91,6 +92,7 @@ add_library(cypylor_core STATIC
 add_library(CyPylor::Core ALIAS cypylor_core)
 set_target_properties(cypylor_core PROPERTIES EXPORT_NAME Core OUTPUT_NAME cypylor_core)
 cypylor_apply_compiler_flags(cypylor_core)
+cypylor_apply_tracing(cypylor_core)
 target_include_directories(cypylor_core
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -116,6 +118,7 @@ if(CYPYLOR_SDL3_TARGET)
     add_library(CyPylor::Sdl3Devices ALIAS cypylor_sdl3_devices)
     set_target_properties(cypylor_sdl3_devices PROPERTIES EXPORT_NAME Sdl3Devices OUTPUT_NAME cypylor_sdl3_devices)
     cypylor_apply_compiler_flags(cypylor_sdl3_devices)
+    cypylor_apply_tracing(cypylor_sdl3_devices)
     target_link_libraries(cypylor_sdl3_devices
         PUBLIC cypylor_core
         PRIVATE ${CYPYLOR_SDL3_TARGET}
@@ -141,6 +144,7 @@ if(CYPYLOR_ENABLE_CYSLYN)
     add_library(CyPylor::CySlynBridge ALIAS cypylor_cyslyn_bridge)
     set_target_properties(cypylor_cyslyn_bridge PROPERTIES EXPORT_NAME CySlynBridge OUTPUT_NAME cypylor_cyslyn_bridge)
     cypylor_apply_compiler_flags(cypylor_cyslyn_bridge)
+    cypylor_apply_tracing(cypylor_cyslyn_bridge)
     target_link_libraries(cypylor_cyslyn_bridge PUBLIC cypylor_core CySlyn::Core)
     target_compile_definitions(cypylor_cyslyn_bridge PUBLIC CYPYLOR_HAS_CYSLYN=1)
     list(APPEND CYPYLOR_EXPORT_TARGETS cypylor_cyslyn_bridge)
@@ -174,6 +178,7 @@ if(CYPYLOR_ENABLE_OPENXR)
     add_library(CyPylor::OpenXr ALIAS cypylor_openxr)
     set_target_properties(cypylor_openxr PROPERTIES EXPORT_NAME OpenXr OUTPUT_NAME cypylor_openxr)
     cypylor_apply_compiler_flags(cypylor_openxr)
+    cypylor_apply_tracing(cypylor_openxr)
     target_link_libraries(cypylor_openxr PUBLIC cypylor_core)
     if(_cypylor_openxr_target)
         target_link_libraries(cypylor_openxr PRIVATE $<BUILD_INTERFACE:${_cypylor_openxr_target}>)
@@ -209,7 +214,7 @@ message(STATUS "CyPylor ${PROJECT_VERSION}: Core=ON Sdl3Devices=${CYPYLOR_HAS_SD
 # ---------------------------------------------------------------------------
 # Shared CySkalyr / CySokl on Windows: put their DLLs next to every executable built here.
 function(cypylor_copy_runtime_dlls TARGET_NAME)
-    if(WIN32 AND _cypylor_cyskalyr_type STREQUAL "SHARED_LIBRARY")
+    if(WIN32 AND (_cypylor_cyskalyr_type STREQUAL "SHARED_LIBRARY" OR _cypylor_insight_type STREQUAL "SHARED_LIBRARY"))
         add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:${TARGET_NAME}> $<TARGET_FILE_DIR:${TARGET_NAME}>
             COMMAND_EXPAND_LISTS)
@@ -238,6 +243,9 @@ endif()
 
 if(CYPYLOR_BUILD_TESTS)
     cypylor_add_test(cypylor_contracts tests/Contracts.cpp)
+    cypylor_add_test(cypylor_insight_disabled tests/InsightDisabledRegression.cpp)
+    target_include_directories(cypylor_insight_disabled PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_compile_definitions(cypylor_insight_disabled PRIVATE CYPYLOR_TRACE_ENABLED=0)
     cypylor_add_test(cypylor_cyskalyr_link tests/CySkalyrLinkRegression.cpp)
     cypylor_add_test(cypylor_enhanced_input tests/EnhancedInputRegression.cpp)
     cypylor_add_test(cypylor_multiplayer_touch tests/MultiPlayerAndTouchRegression.cpp)
@@ -247,6 +255,12 @@ if(CYPYLOR_BUILD_TESTS)
     cypylor_add_test(cypylor_fingerprints tests/FingerprintRegression.cpp)
     # The bridge sources are CySlyn-free: they are always validated, even with the option OFF.
     cypylor_add_test(cypylor_cyslyn_bridge tests/CySlynBridgeRegression.cpp ${CYPYLOR_CYSLYN_BRIDGE_SOURCES})
+    cypylor_apply_tracing(cypylor_cyslyn_bridge)
+
+    if(CYPYLOR_TRACE)
+        cypylor_add_test(cypylor_insight tests/InsightRegression.cpp)
+        target_link_libraries(cypylor_insight PRIVATE cypylor_trace)
+    endif()
 
     # On Android SDL3 only runs inside an APK (SDLActivity + JNI): the virtual-joystick test is a
     # desktop test; the Android build still compiles and links CyPylor::Sdl3Devices.
@@ -286,6 +300,12 @@ if(CYPYLOR_BUILD_EXAMPLES)
         cypylor_apply_compiler_flags(cypylor_example_${_example})
         target_link_libraries(cypylor_example_${_example} PRIVATE cypylor)
     endforeach()
+    if(CYPYLOR_TRACE)
+        add_executable(cypylor_example_InsightCapture examples/InsightCapture.cpp)
+        cypylor_apply_compiler_flags(cypylor_example_InsightCapture)
+        cypylor_copy_runtime_dlls(cypylor_example_InsightCapture)
+        target_link_libraries(cypylor_example_InsightCapture PRIVATE cypylor cypylor_trace)
+    endif()
 endif()
 
 # ---------------------------------------------------------------------------
@@ -302,6 +322,9 @@ if(CYPYLOR_INSTALL)
     install(DIRECTORY include/cypylor DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
     install(FILES LICENSE docs/Licensing.md DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/CyPylor)
     install(FILES third_party/licenses/SDL3-zlib.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/CyPylor/licenses)
+    if(CYPYLOR_TRACE)
+        install(FILES third_party/licenses/CyInsightLib-MIT.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/CyPylor/licenses)
+    endif()
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Documentation/Documentation.html")
         install(DIRECTORY Documentation/ DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/CyPylor/Documentation)
     endif()
