@@ -1,6 +1,6 @@
 {
   "name": "CyPylor",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "defaultLocale": "en",
   "locales": [
     { "code": "en", "label": "English" },

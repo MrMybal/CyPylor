@@ -5,7 +5,7 @@ description: Connect SDL3 hardware, assign players, read gestures and resolve UI
 section: Manual / Input
 parent: actions
 order: 3
-revision: 2
+revision: 3
 previous: actions
 next: rebinding
 ---

@@ -5,7 +5,7 @@ description: Build Core or the SDL3 backend and consume the installed CMake pack
 section: Manual
 parent: overview
 order: 1
-revision: 3
+revision: 4
 previous: overview
 next: actions
 ---

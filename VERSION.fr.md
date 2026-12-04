@@ -1,8 +1,9 @@
 # CyPylor — Versions
 
-## Non publiée — 2026-12-04
+## 0.3.0 — 2026-12-04
 
-Aucun changement de format ni de résultat ; un réglage nouveau.
+Version mineure : un réglage nouveau (`Sdl3BackendConfig` s'agrandit), CySkalyr 0.11 et
+CySokl 0.3. Aucun changement de format ni de résultat.
 
 * **Dernières versions de CySokl et CySkalyr** : CyPylor se construit toujours contre le
   dernier commit de `../CySokl` et `../CySkalyr`, quelle que soit leur version :

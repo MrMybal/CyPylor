@@ -5,7 +5,7 @@ description: Retrouvez la licence CyPylor et les notices des composants optionne
 section: Référence
 parent: overview
 order: 9
-sourceRevision: 3
+sourceRevision: 4
 previous: troubleshooting
 next:
 ---

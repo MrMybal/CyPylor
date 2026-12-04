@@ -5,7 +5,7 @@ description: Compilez Core ou le backend SDL3 et utilisez le paquet CMake instal
 section: Manuel
 parent: overview
 order: 1
-sourceRevision: 3
+sourceRevision: 4
 previous: overview
 next: actions
 ---

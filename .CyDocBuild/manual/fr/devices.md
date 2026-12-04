@@ -5,7 +5,7 @@ description: Connectez le matériel SDL3, assignez les joueurs, lisez les gestes
 section: Manuel / Entrées
 parent: actions
 order: 3
-sourceRevision: 2
+sourceRevision: 3
 previous: actions
 next: rebinding
 ---

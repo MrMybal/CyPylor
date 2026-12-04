@@ -5,7 +5,7 @@ description: Diagnose silent actions, missing hardware, capture failures and div
 section: Reference
 parent: overview
 order: 8
-revision: 3
+revision: 4
 previous: api
 next: licensing
 ---

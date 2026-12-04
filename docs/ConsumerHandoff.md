@@ -1,6 +1,6 @@
 # CyPylor — Consumer Handoff (Cyngine, CyOrbe, Cyphys, CySlyn)
 
-Contract of **CyPylor 0.2.1** for the libraries and the engine that consume it.
+Contract of **CyPylor 0.3.0** for the libraries and the engine that consume it.
 Everything below is validated by `python scripts/validate.py` (install + `find_package` consumer
 test) unless marked *pending*.
 

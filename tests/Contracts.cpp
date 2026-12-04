@@ -93,7 +93,7 @@ TEST_CASE(hashesAndChecksums) {
     CHECK(makeActionId("Jump") != makeActionId("jump"));
     CHECK(!ActionId{}.valid());
     CHECK(makeActionId("Fire").valid());
-    CHECK(std::strcmp(versionString(), "0.2.1") == 0);
+    CHECK(std::strcmp(versionString(), "0.3.0") == 0);
     CHECK(std::strcmp(toString(StatusCode::Conflict), "Conflict") == 0);
     Status s{StatusCode::NotFound, "missing"};
     CHECK(!s.isOk());

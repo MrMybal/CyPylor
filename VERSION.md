@@ -1,8 +1,9 @@
 # CyPylor — Versions
 
-## Unreleased — 2026-12-04
+## 0.3.0 — 2026-12-04
 
-No change of format or result; one new setting.
+Minor release: one new setting (`Sdl3BackendConfig` grows), CySkalyr 0.11 and
+CySokl 0.3. No change of format or result.
 
 * **Latest CySokl and CySkalyr**: CyPylor always builds against the last commit of
   `../CySokl` and `../CySkalyr`, whatever their version: `scripts/_deps.py` builds every

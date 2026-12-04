@@ -12,7 +12,7 @@
     </td>
     <td width="300" align="right" valign="top">
       <p><sub>Licence de la bibliothèque</sub><br><a href="LICENSE"><strong>MIT</strong></a></p>
-      <p><sub>Version</sub><br><a href="VERSION.fr.md"><strong>0.2.1</strong></a><br><strong>Distribution des sources</strong></p>
+      <p><sub>Version</sub><br><a href="VERSION.fr.md"><strong>0.3.0</strong></a><br><strong>Distribution des sources</strong></p>
       <p><sub>C++20 · Windows · Linux · macOS · Android</sub></p>
     </td>
   </tr>
@@ -27,7 +27,7 @@ CyPylor ne possède pas de fenêtre ; Core n'a aucune dépendance tierce à l'ex
 et repose sur CySkalyr, la bibliothèque de maths de Cyngine (+X vers l'avant, +Y à
 droite, +Z vers le haut, main gauche, centimètres).
 
-> **0.2.1 · Distribution des sources.** Consultez les [notes de version et limites des plateformes](VERSION.fr.md)
+> **0.3.0 · Distribution des sources.** Consultez les [notes de version et limites des plateformes](VERSION.fr.md)
 > avant l'intégration. Aucune désignation de maturité Alpha/Beta/Stable n'a été établie.
 
 ## Utiliser la bibliothèque
@@ -104,7 +104,7 @@ Ouvrez `Documentation/Documentation.html` depuis les sources pour le manuel
 anglais/français complet. L'aperçu de fichiers GitHub n'exécute pas le lecteur ;
 ouvrez le HTML local après avoir cloné/téléchargé les sources. Gardez le dossier
 `Documentation/` entier. La lecture ne nécessite ni serveur ni Node.js. Le manuel
-utilise **CyDoc 0.2.0** ; la bibliothèque CyPylor est en **0.2.1**.
+utilise **CyDoc 0.2.0** ; la bibliothèque CyPylor est en **0.3.0**.
 
 ## Débogage avec CyInsightLib
 

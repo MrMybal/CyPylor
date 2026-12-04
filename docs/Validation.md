@@ -44,7 +44,7 @@ Android: `python scripts/build_android.py`, then the test executables through `a
 | `cypylor_openxr_input` | XR (opt-in) | `CyPylor::OpenXr` against a fake OpenXR runtime: entry points, action set / actions, bindings per profile (rejected profiles skipped), attach / sync, float / bool / vector2 / pose reads (converted to Cyngine's frame, cm), invalid tracking, inactive hand, haptics defaults and clamp, cooperative modes, teardown, 0 allocation per frame |
 | `cypylor_measurements` | 3 (opt-in) | µs/frame for 256 actions × 4 players + recorder, 0 allocation |
 
-## Reference results (2026-12-04, CyPylor on CySkalyr 0.11.0 `b4f0ab1` and CySokl 0.3.0 `2648905`, MSVC Release, `/W4 /WX`)
+## Reference results (2026-12-04, CyPylor 0.3.0 on CySkalyr 0.11.0 `b4f0ab1` and CySokl 0.3.0 `2648905`, MSVC Release, `/W4 /WX`)
 
 The counts, the replay events and every frozen digest are the same as with CyPylor 0.2.0 on
 CySkalyr 0.6 and 0.7: CySkalyr 0.7 to 0.11 change no result CyPylor uses. Windows and Linux

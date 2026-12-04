@@ -4,11 +4,11 @@ title: CyPylor
 description: Turn device input into gameplay actions with the CyPylor C++20 library.
 section: Manual
 order: 0
-revision: 3
+revision: 4
 next: installation
 ---
 
-CyPylor 0.2.1 is the standalone Enhanced Input library of Cyngine. It evaluates
+CyPylor 0.3.0 is the standalone Enhanced Input library of Cyngine. It evaluates
 keyboard, mouse, controller, touch and XR input without owning a window. Use it in
 a game loop, engine, editor or headless application.
 
