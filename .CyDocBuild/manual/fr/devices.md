@@ -35,7 +35,10 @@ proposer les commandes dépendantes du matériel.
 
 Lorsque l'hôte pompe déjà SDL3, utilisez `Sdl3BackendConfig{.pollOnly = true,
 .updateJoysticks = false}`. Dans ce mode, CyPylor observe les connexions et
-déconnexions sans consommer la file d'événements de fenêtre de l'hôte. Gardez SDL3
+déconnexions sans consommer la file d'événements de fenêtre de l'hôte. Ajoutez
+`.discardDeviceEvents = true` quand personne d'autre ne lit les événements de manette
+que l'hôte rend à SDL : CyPylor les retire alors de la file après chaque lecture,
+comme en mode autonome. Gardez SDL3
 actif jusqu'à l'arrêt des backends attachés. CyPylor initialise les sous-systèmes
 avec comptage de références et n'appelle jamais `SDL_Quit()`.
 

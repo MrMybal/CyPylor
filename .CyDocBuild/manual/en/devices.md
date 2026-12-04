@@ -34,7 +34,9 @@ keyboard/mouse events. Forward those from the host or a window adapter. Inspect
 
 When the host already pumps SDL3, use `Sdl3BackendConfig{.pollOnly = true,
 .updateJoysticks = false}`. In this mode CyPylor observes hot-plug events without
-consuming the host's window event queue. Keep SDL3 alive until attached backends
+consuming the host's window event queue. Add `.discardDeviceEvents = true` when
+nobody else reads the controller events the host gives back to SDL: CyPylor then
+drops them from the queue after each poll, as in standalone mode. Keep SDL3 alive until attached backends
 have shut down. CyPylor uses reference-counted subsystem initialization, never
 `SDL_Quit()`.
 

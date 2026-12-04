@@ -1,7 +1,8 @@
 // CyPylor - Jalon 2: CyPylor::Sdl3Devices validated 100 % headless with SDL3 virtual joysticks
 // (SDL_AttachVirtualJoystick): hot-plug, gamepad mapping, axes, buttons, gyro / accel, touchpad,
 // rumble, Impulse Triggers, LED, DualSense adaptive triggers (SDL_SendJoystickEffect), HOTAS,
-// cooperative pollOnly mode (no event stolen, no SDL_Quit) and allocation behaviour.
+// cooperative pollOnly mode (no event stolen, no SDL_Quit, discardDeviceEvents) and allocation
+// behaviour.
 // Copyright (c) 2026 MrMybal CyberAlien - MIT License
 #include "support/AllocationTracker.h"
 #include "support/TestHarness.h"
@@ -435,6 +436,72 @@ TEST_CASE(cooperativePollOnlyMode) {
     SDL_QuitSubSystem(SDL_INIT_EVENTS);
 }
 
+// Controller events left in SDL's queue after N cooperative updates (discardDeviceEvents on or
+// off). The host keeps an event of its own in the queue; hot-plug and unplug must still be seen.
+static int cooperativeDeviceEventsLeft(bool discard) {
+    constexpr int kUpdates = 40;
+    CHECK(SDL_InitSubSystem(SDL_INIT_EVENTS));
+    SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+
+    InputSystem sys;
+    sys.registerAction(InputActionDesc::make("Move", ValueType::Axis2D));
+    MappingContext ctx("Gamepad");
+    ctx.map("Move"_action, InputSource::gamepadStick(GamepadStick::Left));
+    sys.addMappingContext(ctx, 0);
+
+    Sdl3BackendConfig cfg;
+    cfg.pollOnly = true;
+    cfg.discardDeviceEvents = discard;
+    Sdl3DeviceBackend backend(cfg);
+    CHECK(sys.addBackend(backend).isOk());
+
+    SDL_Event user{};
+    user.type = SDL_EVENT_USER;
+    user.user.code = 4343;
+    CHECK(SDL_PushEvent(&user));
+
+    VirtualDualSense pad;
+    CHECK(pad.attach());
+    frames(sys, 2);
+    const DeviceId dev = backend.deviceForInstance(pad.id);
+    CHECK(dev.valid()); // hot-plug seen through the watch, with or without the discard
+    for (int i = 1; i <= kUpdates; ++i) {
+        SDL_SetJoystickVirtualAxis(pad.handle, SDL_GAMEPAD_AXIS_LEFTX, static_cast<Sint16>(i * 800));
+        sys.update(kDt);
+    }
+    CHECK_NEAR(sys.actionValue("Move"_action).x, (kUpdates * 800) / 32767.0, 1e-4); // state still read
+
+    const int left = SDL_PeepEvents(nullptr, 4096, SDL_PEEKEVENT, SDL_EVENT_JOYSTICK_AXIS_MOTION,
+                                    SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED) +
+                     SDL_PeepEvents(nullptr, 4096, SDL_PEEKEVENT, SDL_EVENT_SENSOR_UPDATE, SDL_EVENT_SENSOR_UPDATE);
+    const int axisEvents = SDL_PeepEvents(nullptr, 4096, SDL_PEEKEVENT, SDL_EVENT_GAMEPAD_AXIS_MOTION,
+                                          SDL_EVENT_GAMEPAD_AXIS_MOTION);
+    std::printf("    pollOnly, discardDeviceEvents=%d: %d controller events left after %d updates (%d gamepad axis)\n",
+                discard ? 1 : 0, left, kUpdates, axisEvents);
+    if (!discard) {
+        CHECK(axisEvents >= kUpdates); // one per update at least: they pile up
+    }
+
+    // The host's own event is never touched.
+    SDL_Event peek[4];
+    CHECK_EQ(SDL_PeepEvents(peek, 4, SDL_PEEKEVENT, SDL_EVENT_USER, SDL_EVENT_USER), 1);
+    CHECK_EQ(peek[0].user.code, 4343);
+
+    pad.detach();
+    frames(sys, 2);
+    CHECK(sys.devices().find(dev) == nullptr); // unplug seen as well
+
+    sys.removeBackend(backend);
+    SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+    SDL_QuitSubSystem(SDL_INIT_EVENTS);
+    return left;
+}
+
+TEST_CASE(cooperativeDiscardDeviceEvents) {
+    CHECK(cooperativeDeviceEventsLeft(false) > 0);
+    CHECK_EQ(cooperativeDeviceEventsLeft(true), 0);
+}
+
 TEST_CASE(hostInitializedSubsystems) {
     // initSubsystems=false: the host already initialized the gamepad subsystem.
     Sdl3BackendConfig cfg;
@@ -469,6 +536,7 @@ int main() {
     RUN_TEST(standaloneVirtualDualSense);
     RUN_TEST(virtualHotas);
     RUN_TEST(cooperativePollOnlyMode);
+    RUN_TEST(cooperativeDiscardDeviceEvents);
     RUN_TEST(hostInitializedSubsystems);
     const SDL_InitFlags leftover = SDL_WasInit(SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_HAPTIC);
     CHECK_EQ(leftover, 0u); // every SDL_InitSubSystem was balanced by SDL_QuitSubSystem

@@ -82,9 +82,9 @@ thread de jeu/entrée.
 ## Installation
 
 Utilisez CMake 3.24+, un compilateur C++20 et Python 3 pour les scripts d'aide.
-Core nécessite les paquets installés de **CySkalyr 0.6** ou ultérieure (validée avec la 0.10.0) et **CySokl 0.2** ; les
-scripts les cherchent dans `../CySkalyr/build/install*` et `../CySokl/build/install*`
-(ou `CYSKALYR_PREFIX` / `CYSOKL_PREFIX`). Les presets Windows utilisent Visual Studio 2022 x64 ; ceux de Linux/macOS,
+Core nécessite **CySkalyr** et **CySokl**, toujours à leur dernier commit (validée avec
+CySkalyr 0.11.0 et CySokl 0.3.0) : les scripts les construisent depuis `../CySkalyr` et
+`../CySokl` dans `build/deps` (ou prennent `CYSKALYR_PREFIX` / `CYSOKL_PREFIX`). Les presets Windows utilisent Visual Studio 2022 x64 ; ceux de Linux/macOS,
 Ninja. Android nécessite son NDK. Consultez les [limites des plateformes](VERSION.fr.md#limites-connues).
 
 ```sh
@@ -159,7 +159,7 @@ Préservez les notices complètes des composants redistribués.
 
 | Bibliothèque · sources | Licence · texte | Utilisation / périmètre |
 | --- | --- | --- |
-| CySkalyr 0.6 · CySokl 0.2 (Cyngine) | MIT, texte livré avec leurs paquets | Bibliothèques de maths et de support liées par Core ; leurs types font partie de l'API |
+| CySkalyr · CySokl (Cyngine, dernière version) | MIT, texte livré avec leurs paquets | Bibliothèques de maths et de support liées par Core ; leurs types font partie de l'API |
 | [SDL3](https://github.com/libsdl-org/SDL) | [zlib](third_party/licenses/SDL3-zlib.txt) | Backend natif Sdl3Devices optionnel ; lié en privé ; absent de Core |
 | [CyInsightLib](https://github.com/MrMybal/CyInsightLib) | [MIT](third_party/licenses/CyInsightLib-MIT.txt) | Runtime partagé de traçage optionnel avec `CYPYLOR_TRACE=ON` |
 | [CyDoc 0.2.0](https://github.com/MrMybal/CyDoc) | [MIT](Documentation/DocData/licenses/CyDoc-MIT.txt) | Lecteur et génération de documentation ; non lié au C++ |

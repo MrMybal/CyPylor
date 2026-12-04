@@ -78,9 +78,9 @@ registered contexts alive and use the API on the input/game thread.
 ## Installation
 
 Use CMake 3.24+, a C++20 compiler and Python 3 for helper scripts. Core requires
-installed **CySkalyr 0.6** or later (validated with 0.10.0) and **CySokl 0.2** packages; the scripts look for them in
-`../CySkalyr/build/install*` and `../CySokl/build/install*` (or `CYSKALYR_PREFIX` /
-`CYSOKL_PREFIX`). Windows presets
+**CySkalyr** and **CySokl**, always at their latest commit (validated with CySkalyr 0.11.0 and
+CySokl 0.3.0): the scripts build them from `../CySkalyr` and `../CySokl` into `build/deps`
+(or take `CYSKALYR_PREFIX` / `CYSOKL_PREFIX`). Windows presets
 use Visual Studio 2022 x64; Linux/macOS presets use Ninja. Android requires its
 NDK. See the [platform limitations](VERSION.md#known-limitations).
 
@@ -155,7 +155,7 @@ Preserve complete notices for the components you redistribute.
 
 | Library · source | License · text | Use / scope |
 | --- | --- | --- |
-| CySkalyr 0.6 · CySokl 0.2 (Cyngine) | MIT, shipped with their packages | Maths and support libraries linked by Core; their types are part of the API |
+| CySkalyr · CySokl (Cyngine, latest) | MIT, shipped with their packages | Maths and support libraries linked by Core; their types are part of the API |
 | [SDL3](https://github.com/libsdl-org/SDL) | [zlib](third_party/licenses/SDL3-zlib.txt) | Optional native Sdl3Devices backend; privately linked; absent from Core |
 | [CyInsightLib](https://github.com/MrMybal/CyInsightLib) | [MIT](third_party/licenses/CyInsightLib-MIT.txt) | Optional shared tracing runtime when `CYPYLOR_TRACE=ON` |
 | [CyDoc 0.2.0](https://github.com/MrMybal/CyDoc) | [MIT](Documentation/DocData/licenses/CyDoc-MIT.txt) | Documentation reader and generation; not linked into C++ |

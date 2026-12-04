@@ -42,8 +42,9 @@ When CySlyn owns the SDL3 event loop:
 
 ```cpp
 Sdl3BackendConfig cfg;
-cfg.pollOnly = true;          // never SDL_PumpEvents / SDL_PollEvent / SDL_FlushEvents
+cfg.pollOnly = true;          // never SDL_PumpEvents / SDL_PollEvent
 cfg.updateJoysticks = true;   // SDL_UpdateJoysticks() each poll (false if CySlyn pumps right before)
+cfg.discardDeviceEvents = true; // drop controller events from SDL's queue after each poll
 Sdl3DeviceBackend sdl(cfg);
 ```
 
@@ -71,7 +72,9 @@ CyPylor binaries — this also avoided an antivirus heuristic false positive on 
 a virtual DualSense (VID 054C / PID 0CE6: 6 axes, 26 buttons, touchpad, gyro + accel, rumble,
 trigger rumble, LED and effect callbacks) and a virtual 16-axis / 128-button / 4-hat flight stick.
 It checks hot-plug, mapping, axis conventions, sensors, touchpad, every haptic path byte-for-byte,
-`pollOnly` (a host `SDL_EVENT_USER` and the controller events are still queued afterwards),
+`pollOnly` (a host `SDL_EVENT_USER` and the controller events are still queued afterwards;
+with `discardDeviceEvents` no controller event is left, the host's event is, and hot-plug is still
+seen),
 reference counting (`SDL_WasInit` balanced) and 0 C++ / 0 SDL allocations in steady state.
 Physical devices are excluded with hints (HIDAPI, RawInput, WGI, XInput, DirectInput off).
 

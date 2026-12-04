@@ -16,12 +16,19 @@ namespace cypylor {
 
 struct Sdl3BackendConfig {
     /// Cooperative mode for a host that already owns the SDL3 event loop (CySlyn): the backend
-    /// never calls SDL_PumpEvents / SDL_PollEvent / SDL_FlushEvents, so window events are never
-    /// stolen. Hot-plug is observed through SDL_AddEventWatch (watchers do not consume events).
+    /// never calls SDL_PumpEvents / SDL_PollEvent (nor SDL_FlushEvents, unless
+    /// discardDeviceEvents), so window events are never stolen. Hot-plug is observed through
+    /// SDL_AddEventWatch (watchers do not consume events).
     bool pollOnly = false;
     /// pollOnly only: call SDL_UpdateJoysticks() every poll (set false if the host pumps events
     /// right before InputSystem::update()).
     bool updateJoysticks = true;
+    /// pollOnly only: after the state is read, drop the joystick, gamepad and sensor events from
+    /// SDL's queue, as the standalone mode does. For a host whose event loop gives back the
+    /// events it does not read (CySlyn does) when nobody else reads them: without this they pile
+    /// up in SDL's queue, frame after frame. Other event types are left alone. Hot-plug is not
+    /// lost: it comes through the event watch.
+    bool discardDeviceEvents = false;
     /// Initialize SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK (+ SDL_INIT_HAPTIC when available) with
     /// reference-counted SDL_InitSubSystem, released with SDL_QuitSubSystem. SDL_Quit() is never
     /// called by CyPylor.

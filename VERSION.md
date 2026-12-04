@@ -1,5 +1,21 @@
 # CyPylor — Versions
 
+## Unreleased — 2026-12-04
+
+No change of format or result; one new setting.
+
+* **Latest CySokl and CySkalyr**: CyPylor always builds against the last commit of
+  `../CySokl` and `../CySkalyr`, whatever their version: `scripts/_deps.py` builds every
+  desktop configuration into `build/deps` (`git archive HEAD`) and no minimum version is
+  checked any more (`find_package(CySkalyr)` asks for none). Validated with CySokl 0.3.0
+  (`2648905`) and CySkalyr 0.11.0 (`b4f0ab1`) on Windows and Linux, static and shared:
+  every frozen fingerprint is unchanged.
+* **`Sdl3BackendConfig::discardDeviceEvents`** (off by default): in `pollOnly` mode, drop
+  the joystick, gamepad and sensor events from SDL's queue after the state is read, as the
+  standalone mode does, for a host that gives back the events it does not read (CySlyn in
+  Cyngine). Other event types are left alone; hot-plug still comes through the event watch.
+* **CyInsightLib tracing** committed as Cyngine copied it on 2026-12-03 (`CYPYLOR_TRACE`).
+
 ## 0.2.1 — 2026-12-01
 
 Patch release: no API, format or result change.

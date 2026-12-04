@@ -21,7 +21,7 @@ installation under `share/doc/CyPylor/LICENSE`.
 
 | Library · source | License · text | Use / scope |
 | --- | --- | --- |
-| CySkalyr 0.6, CySokl 0.2 (Cyngine) | MIT; shipped with their packages | Maths and support libraries; linked by Core, types part of the public API |
+| CySkalyr, CySokl (Cyngine, latest) | MIT; shipped with their packages | Maths and support libraries; linked by Core, types part of the public API |
 | [SDL3](https://github.com/libsdl-org/SDL) | zlib; `third_party/licenses/SDL3-zlib.txt` | Optional native dependency of Sdl3Devices; privately linked |
 | [CyInsightLib](https://github.com/MrMybal/CyInsightLib) | MIT; `DocData/licenses/CyInsightLib-MIT.txt` | Optional common tracing runtime, enabled with `CYPYLOR_TRACE` |
 | [CyDoc 0.2.0](https://github.com/MrMybal/CyDoc) | MIT; `DocData/licenses/CyDoc-MIT.txt` | Reader runtime and documentation generation |

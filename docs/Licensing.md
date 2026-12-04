@@ -9,8 +9,8 @@ See [`LICENSE`](../LICENSE).
 
 | Component | Used by | License | Linkage |
 | --- | --- | --- | --- |
-| CySkalyr 0.6 | `CyPylor::Core` | MIT | public (its types are part of CyPylor's API), static or shared |
-| CySokl 0.2 | through CySkalyr | MIT | static or shared, one copy per process |
+| CySkalyr (latest) | `CyPylor::Core` | MIT | public (its types are part of CyPylor's API), static or shared |
+| CySokl (latest) | through CySkalyr | MIT | static or shared, one copy per process |
 
 Their license texts ship with their own packages.
 

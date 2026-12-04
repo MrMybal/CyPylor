@@ -21,7 +21,7 @@ l'installation CMake sous `share/doc/CyPylor/LICENSE`.
 
 | Bibliothèque · sources | Licence · texte | Utilisation / périmètre |
 | --- | --- | --- |
-| CySkalyr 0.6, CySokl 0.2 (Cyngine) | MIT ; texte livré avec leurs paquets | Bibliothèques de maths et de support ; liées par Core, types dans l'API publique |
+| CySkalyr, CySokl (Cyngine, dernière version) | MIT ; texte livré avec leurs paquets | Bibliothèques de maths et de support ; liées par Core, types dans l'API publique |
 | [SDL3](https://github.com/libsdl-org/SDL) | zlib ; `third_party/licenses/SDL3-zlib.txt` | Dépendance native optionnelle de Sdl3Devices ; liée en privé |
 | [CyInsightLib](https://github.com/MrMybal/CyInsightLib) | MIT ; `DocData/licenses/CyInsightLib-MIT.txt` | Runtime commun de traçage optionnel, activé avec `CYPYLOR_TRACE` |
 | [CyDoc 0.2.0](https://github.com/MrMybal/CyDoc) | MIT ; `DocData/licenses/CyDoc-MIT.txt` | Exécution du lecteur et génération de documentation |

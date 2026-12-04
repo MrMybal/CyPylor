@@ -13,9 +13,8 @@ next: actions
 ## Requirements and platforms {#platforms}
 
 Use CMake 3.24+, a C++20 compiler and Python 3 for the helper scripts. Core
-requires installed packages of **CySkalyr 0.6** or later (Cyngine's maths library;
-validated with 0.10.0) and
-**CySokl 0.2**, which CySkalyr finds by itself. Windows
+requires **CySkalyr** (Cyngine's maths library) and **CySokl**, always at their latest
+commit (validated with CySkalyr 0.11.0 and CySokl 0.3.0). Windows
 presets target Visual Studio 2022 x64. Linux/macOS presets use Ninja with GCC or
 Clang. Android cross-compilation requires the Android NDK and its CMake toolchain.
 Linux/macOS presets are supplied; those platforms still require target validation.
@@ -30,10 +29,10 @@ cd CyPylor
 python scripts/build.py --preset windows-msvc-core --install
 ```
 
-This builds Core without SDL3 and installs into `build/install`. The scripts look
-for CySkalyr and CySokl next to the checkout (`../CySkalyr/build/install`,
-`../CySokl/build/install`; `install-shared`, `install-linux` and
-`install-android-<abi>` for the other variants); set `CYSKALYR_PREFIX` and
+This builds Core without SDL3 and installs into `build/install`. The scripts build
+CySkalyr and CySokl from the last commit of `../CySkalyr` and `../CySokl` into
+`build/deps`, one package per configuration (Android uses
+`install-android-<abi>` in those repositories); set `CYSKALYR_PREFIX` and
 `CYSOKL_PREFIX` to use other prefixes. `--shared` links their shared libraries. To include
 controllers, supply a local SDL3 source tree:
 

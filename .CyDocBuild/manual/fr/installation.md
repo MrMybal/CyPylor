@@ -13,8 +13,8 @@ next: actions
 ## Prérequis et plateformes {#platforms}
 
 Utilisez CMake 3.24+, un compilateur C++20 et Python 3 pour les scripts d'aide.
-Core nécessite les paquets installés de **CySkalyr 0.6** ou ultérieure (la
-bibliothèque de maths de Cyngine ; validée avec la 0.10.0) et de **CySokl 0.2**, que CySkalyr trouve seul.
+Core nécessite **CySkalyr** (la bibliothèque de maths de Cyngine) et **CySokl**, toujours à
+leur dernier commit (validée avec CySkalyr 0.11.0 et CySokl 0.3.0).
 Les presets Windows ciblent Visual Studio 2022 x64. Ceux de Linux/macOS utilisent
 Ninja avec GCC ou Clang. La compilation croisée Android nécessite le NDK Android
 et sa chaîne CMake. Les presets Linux/macOS sont fournis ; ces plateformes doivent
@@ -31,9 +31,9 @@ python scripts/build.py --preset windows-msvc-core --install
 ```
 
 Cette commande compile Core sans SDL3 et installe dans `build/install`. Les
-scripts cherchent CySkalyr et CySokl à côté du dépôt (`../CySkalyr/build/install`,
-`../CySokl/build/install` ; `install-shared`, `install-linux` et
-`install-android-<abi>` pour les autres variantes) ; définissez `CYSKALYR_PREFIX`
+scripts construisent CySkalyr et CySokl depuis le dernier commit de `../CySkalyr` et
+`../CySokl` dans `build/deps`, un paquet par configuration (Android utilise
+`install-android-<abi>` dans ces dépôts) ; définissez `CYSKALYR_PREFIX`
 et `CYSOKL_PREFIX` pour utiliser d'autres préfixes. `--shared` lie leurs
 bibliothèques partagées. Pour
 inclure les manettes, fournissez un arbre de sources SDL3 local :

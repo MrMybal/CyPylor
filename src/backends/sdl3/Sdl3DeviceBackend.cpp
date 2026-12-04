@@ -549,9 +549,10 @@ void Sdl3DeviceBackend::poll(IInputSink& sink) noexcept {
             m.readJoystick(d, sink);
         }
     }
-    if (!m.config.pollOnly) {
-        // Standalone only: state is read by polling, so drop the controller events SDL queued
-        // to keep the queue bounded. Other event types are left alone.
+    if (!m.config.pollOnly || m.config.discardDeviceEvents) {
+        // State is read by polling, so drop the controller events SDL queued to keep the queue
+        // bounded: always when standalone, on request (discardDeviceEvents) when cooperative.
+        // Other event types are left alone.
         SDL_FlushEvents(SDL_EVENT_JOYSTICK_AXIS_MOTION, SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED);
         SDL_FlushEvent(SDL_EVENT_SENSOR_UPDATE);
     }
