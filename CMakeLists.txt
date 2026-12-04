@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(CyPylor
-    VERSION 0.3.1
+    VERSION 0.3.2
     DESCRIPTION "Standalone C++20 Enhanced Input engine for Cyngine (window-independent)"
     LANGUAGES C CXX
 )
@@ -32,8 +32,10 @@ set(CYPYLOR_SDL3_SOURCE_DIR "" CACHE PATH
 
 # CySkalyr (maths of the Cyngine ecosystem), which brings CySokl (foundation), C++20 and
 # -ffp-contract=off. Installed packages only, found through CMAKE_PREFIX_PATH: the presets and
-# scripts/build.py use the packages scripts/_deps.py builds into build/deps from the LAST COMMIT
-# of ../CySkalyr and ../CySokl. No minimum version is asked: CyPylor follows the latest. Static
+# scripts/build.py use the official packages of ../CySkalyr/build and ../CySokl/build, which
+# scripts/_deps.py checks against the LAST COMMIT of those repositories (MSVC Debug and sanitizers
+# use packages built into build/deps from it). No minimum version is asked: CyPylor follows the
+# latest. Static
 # or shared is the choice of the prefixes: one copy of each per process, never mixed.
 if(NOT TARGET CySkalyr::CySkalyr)
     find_package(CySkalyr CONFIG REQUIRED)

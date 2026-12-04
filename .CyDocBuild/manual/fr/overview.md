@@ -4,11 +4,11 @@ title: CyPylor
 description: Transformez les entrées des périphériques en actions de jeu avec la bibliothèque C++20 CyPylor.
 section: Manuel
 order: 0
-sourceRevision: 5
+sourceRevision: 6
 next: installation
 ---
 
-CyPylor 0.3.1 est la bibliothèque Enhanced Input autonome de Cyngine. Elle évalue
+CyPylor 0.3.2 est la bibliothèque Enhanced Input autonome de Cyngine. Elle évalue
 les entrées du clavier, de la souris, des manettes, du tactile et de la XR sans
 posséder de fenêtre. Utilisez-la dans une boucle de jeu, un moteur, un éditeur ou
 une application sans interface graphique.

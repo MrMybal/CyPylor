@@ -9,8 +9,9 @@
   6. cmake --install into build/install
   7. Consumer smoke test: find_package(CyPylor CONFIG REQUIRED) against the install prefix
 
-CySkalyr / CySokl are built into build/deps from the last commit of ../CySkalyr and ../CySokl
-(scripts/_deps.py), whatever their version.
+CySkalyr / CySokl: the official packages of ../CySkalyr/build and ../CySokl/build, at the
+version of the last commit of those repositories, whatever it is (scripts/_deps.py); ASan uses
+packages built into build/deps from that commit.
 
 Exit code 0 only if every step passed.
 """

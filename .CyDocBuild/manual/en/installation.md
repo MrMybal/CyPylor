@@ -5,7 +5,7 @@ description: Build Core or the SDL3 backend and consume the installed CMake pack
 section: Manual
 parent: overview
 order: 1
-revision: 5
+revision: 6
 previous: overview
 next: actions
 ---
@@ -14,7 +14,7 @@ next: actions
 
 Use CMake 3.24+, a C++20 compiler and Python 3 for the helper scripts. Core
 requires **CySkalyr** (Cyngine's maths library) and **CySokl**, always at their latest
-commit (validated with CySkalyr 0.11.1 and CySokl 0.3.1). Windows
+version (validated with CySkalyr 0.12.0 and CySokl 0.3.1). Windows
 presets target Visual Studio 2022 x64. Linux/macOS presets use Ninja with GCC or
 Clang. Android cross-compilation requires the Android NDK and its CMake toolchain.
 Linux/macOS presets are supplied; those platforms still require target validation.
@@ -29,11 +29,12 @@ cd CyPylor
 python scripts/build.py --preset windows-msvc-core --install
 ```
 
-This builds Core without SDL3 and installs into `build/install`. The scripts build
-CySkalyr and CySokl from the last commit of `../CySkalyr` and `../CySokl` into
-`build/deps`, one package per configuration (Android uses
-`install-android-<abi>` in those repositories); set `CYSKALYR_PREFIX` and
-`CYSOKL_PREFIX` to use other prefixes. `--shared` links their shared libraries. To include
+This builds Core without SDL3 and installs into `build/install`. The scripts take
+the official CySkalyr and CySokl packages installed in `../CySkalyr/build` and
+`../CySokl/build` (`install`, `install-linux`, `install-android-<abi>`, each with a
+`-shared` twin) and refuse one older than the last commit of its repository; MSVC Debug
+and the sanitizers get packages built into `build/deps` from that commit. Set
+`CYSKALYR_PREFIX` and `CYSOKL_PREFIX` to use other prefixes. `--shared` links their shared libraries. To include
 controllers, supply a local SDL3 source tree:
 
 ```sh

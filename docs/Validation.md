@@ -6,11 +6,14 @@
 python scripts/validate.py --measure --asan --openxr-include <OpenXR>/include
 ```
 
-CySkalyr and CySokl are always taken at their latest commit, whatever their version: every
-configuration (Release, Debug, shared, sanitizers) gets packages built into `build/deps` from the
-last commit of `../CySkalyr` and `../CySokl` (`scripts/_deps.py`, `git archive HEAD`, never from a
-working tree that may be half-way through a change); a new commit rebuilds them. No minimum
-version is checked. `CYSKALYR_PREFIX` / `CYSOKL_PREFIX` select other installed packages.
+CySkalyr and CySokl are always taken at their latest version, whatever it is (no minimum
+version is checked). Release builds use the official packages installed next to their sources
+(`../CySkalyr/build/install[-shared]`, `install-linux[-shared]`, `install-android-<abi>[-shared]`,
+and the same in `../CySokl`); `scripts/_deps.py` refuses a package whose version is not the one
+of the last commit of its repository. MSVC Debug and the sanitizers, which those packages cannot
+serve, get packages built into `build/deps` from the last commit (`git archive HEAD`, never from a
+working tree that may be half-way through a change); a new commit rebuilds them.
+`CYSKALYR_PREFIX` / `CYSOKL_PREFIX` select other installed packages.
 
 Steps (stops at the first failure):
 
@@ -44,10 +47,10 @@ Android: `python scripts/build_android.py`, then the test executables through `a
 | `cypylor_openxr_input` | XR (opt-in) | `CyPylor::OpenXr` against a fake OpenXR runtime: entry points, action set / actions, bindings per profile (rejected profiles skipped), attach / sync, float / bool / vector2 / pose reads (converted to Cyngine's frame, cm), invalid tracking, inactive hand, haptics defaults and clamp, cooperative modes, teardown, 0 allocation per frame |
 | `cypylor_measurements` | 3 (opt-in) | µs/frame for 256 actions × 4 players + recorder, 0 allocation |
 
-## Reference results (2026-12-04, CyPylor 0.3.1 on CySkalyr 0.11.1 `24ba251` and CySokl 0.3.1 `b9a4545`, MSVC Release, `/W4 /WX`)
+## Reference results (2026-12-04, CyPylor 0.3.2 on CySkalyr 0.12.0 `a1414a4` and CySokl 0.3.1 `a2a6c2d`, MSVC Release, `/W4 /WX`)
 
 The counts, the replay events and every frozen digest are the same as with CyPylor 0.2.0 on
-CySkalyr 0.6 and 0.7: CySkalyr 0.7 to 0.11.1 change no result CyPylor uses. Windows and Linux
+CySkalyr 0.6 and 0.7: CySkalyr 0.7 to 0.12.0 change no result CyPylor uses. Windows and Linux
 (GCC 13) pass every suite, static and shared.
 
 | Suite | Checks |

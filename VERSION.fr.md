@@ -1,5 +1,21 @@
 # CyPylor — Versions
 
+## 0.3.2 — 2026-12-04
+
+Version corrective : aucun changement d'API, de format ni de résultat.
+
+* **CySkalyr 0.12.0** : validée avec CySkalyr 0.12.0 (`a1414a4`) et CySokl 0.3.1
+  (`a2a6c2d`) sous Windows et Linux, statique et partagée ; aucune empreinte figée ne change.
+  Le paquet installé demande CySkalyr 0.12 (`find_dependency` prend le `MAJOR.MINOR` avec
+  lequel il a été construit), et une construction partagée lie `cyskalyr.dll` /
+  `libcyskalyr.so.0.12`.
+* **Retour aux préfixes officiels** : les constructions Release (Windows, Linux, Android)
+  utilisent les paquets installés dans `../CySkalyr/build/install*` et
+  `../CySokl/build/install*`, comme les presets ; `scripts/_deps.py` refuse un paquet dont la
+  version n'est pas celle du dernier commit de son dépôt, si bien que CyPylor suit toujours la
+  dernière version. MSVC Debug et les sanitizers gardent des paquets construits dans
+  `build/deps` depuis ce commit.
+
 ## 0.3.1 — 2026-12-04
 
 Version corrective : aucun changement d'API, de format ni de résultat.
