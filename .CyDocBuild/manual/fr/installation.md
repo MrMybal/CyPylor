@@ -14,7 +14,7 @@ next: actions
 
 Utilisez CMake 3.24+, un compilateur C++20 et Python 3 pour les scripts d'aide.
 Core nécessite **CySkalyr** (la bibliothèque de maths de Cyngine) et **CySokl**, toujours à
-leur dernière version (validée avec CySkalyr 0.12.0 et CySokl 0.3.1).
+leur dernière version (validée avec CySkalyr 0.12.0 et CySokl 0.4.0).
 Les presets Windows ciblent Visual Studio 2022 x64. Ceux de Linux/macOS utilisent
 Ninja avec GCC ou Clang. La compilation croisée Android nécessite le NDK Android
 et sa chaîne CMake. Les presets Linux/macOS sont fournis ; ces plateformes doivent

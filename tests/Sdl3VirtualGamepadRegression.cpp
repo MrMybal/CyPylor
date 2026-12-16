@@ -418,6 +418,22 @@ TEST_CASE(cooperativePollOnlyMode) {
     frames(sys, 2);
     CHECK(sys.isTriggered("Jump"_action));
 
+    // A press and a release that both fall between two updates (the host pumped twice in a long
+    // frame): polling alone sees a button that is up before and after. The press still counts.
+    SDL_SetJoystickVirtualButton(pad.handle, SDL_GAMEPAD_BUTTON_SOUTH, false);
+    frames(sys, 3);
+    CHECK(!sys.isTriggered("Jump"_action));
+    SDL_SetJoystickVirtualButton(pad.handle, SDL_GAMEPAD_BUTTON_SOUTH, true);
+    SDL_UpdateJoysticks();
+    SDL_SetJoystickVirtualButton(pad.handle, SDL_GAMEPAD_BUTTON_SOUTH, false);
+    SDL_UpdateJoysticks();
+    sys.update(1.0f / 60.0f);
+    CHECK(sys.isTriggered("Jump"_action));
+    sys.update(1.0f / 60.0f);
+    CHECK(!sys.isTriggered("Jump"_action));
+    SDL_SetJoystickVirtualButton(pad.handle, SDL_GAMEPAD_BUTTON_SOUTH, true);
+    frames(sys, 2);
+
     // Nothing was stolen: the host still finds its event and the controller events.
     SDL_Event peek[8];
     CHECK_EQ(SDL_PeepEvents(peek, 8, SDL_PEEKEVENT, SDL_EVENT_USER, SDL_EVENT_USER), 1);

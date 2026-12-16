@@ -210,6 +210,30 @@ struct InputSystem::Impl final : IActionStateLookup {
 
     // --- event queue -------------------------------------------------------------------------
     void enqueue(const RawInputEvent& e) noexcept {
+        // Mouse moves are folded into the move already waiting. A fast mouse during a
+        // long frame sends thousands of them (a position and a delta each time): they used to
+        // fill the queue, and what came after, a key release for instance, was dropped. Only the
+        // two newest events are looked at, so nothing is folded across a button or a key.
+        if ((e.type == RawEventType::MouseMotion || e.type == RawEventType::MousePosition) && queueCount != 0) {
+            const std::size_t look = queueCount < 2 ? queueCount : 2;
+            for (std::size_t back = 1; back <= look; ++back) {
+                RawInputEvent& waiting = queue[(queueHead + queueCount - back) % queue.size()];
+                if (waiting.type != RawEventType::MouseMotion && waiting.type != RawEventType::MousePosition) {
+                    break; // not a move: the order with it must stay
+                }
+                if (waiting.type != e.type || waiting.device != e.device) {
+                    continue;
+                }
+                if (e.type == RawEventType::MouseMotion) {
+                    waiting.v[0] += e.v[0];
+                    waiting.v[1] += e.v[1];
+                } else {
+                    waiting.v[0] = e.v[0];
+                    waiting.v[1] = e.v[1];
+                }
+                return;
+            }
+        }
         if (queueCount == queue.size()) {
             ++stats.droppedEvents;
             return;
@@ -259,6 +283,11 @@ struct InputSystem::Impl final : IActionStateLookup {
         for (auto& entry : p.contexts) {
             const std::size_t committed = consumedScratch.size();
             const auto bindings = entry.context->bindings();
+            // A context whose bindings did not change keeps the state of its bindings
+            // (hold timers, pressed edges, smoothing). Adding or removing another context used
+            // to restart every binding of every context: a held key fired Pressed again and its
+            // Hold started over.
+            const bool sameBindings = entry.revision == entry.context->revision();
             for (std::size_t i = 0; i < bindings.size(); ++i) {
                 const InputBinding& b = bindings[i];
                 const std::uint16_t slot = findSlot(b.action);
@@ -277,6 +306,16 @@ struct InputSystem::Impl final : IActionStateLookup {
                     }
                 }
                 BindingInstance inst;
+                if (sameBindings) {
+                    for (const BindingInstance& old : p.bindings) {
+                        if (old.context == entry.context && old.index == i && old.actionSlot == slot) {
+                            if (old.blocked == blocked) {
+                                inst = old; // a binding that gets blocked or freed starts afresh
+                            }
+                            break;
+                        }
+                    }
+                }
                 inst.context = entry.context;
                 inst.index = static_cast<std::uint32_t>(i);
                 inst.actionSlot = slot;

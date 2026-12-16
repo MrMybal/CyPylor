@@ -2,6 +2,12 @@
 // Copyright (c) 2026 MrMybal CyberAlien - MIT License
 #pragma once
 
+// Without CYPYLOR_TRACE_ENABLED, the trace follows CYINSIGHTLIB_ENABLED: a host that compiles the
+// sources itself (Cyngine) turns the trace of every library on or off with that one definition.
+#if !defined(CYPYLOR_TRACE_ENABLED) && defined(CYINSIGHTLIB_ENABLED)
+#define CYPYLOR_TRACE_ENABLED CYINSIGHTLIB_ENABLED
+#endif
+
 #if defined(CYPYLOR_TRACE_ENABLED) && CYPYLOR_TRACE_ENABLED
 #include <CyInsightLib/Macros.hpp>
 #define CYPYLOR_SCOPE(name) CYI_SCOPE(name)

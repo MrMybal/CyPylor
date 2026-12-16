@@ -1,5 +1,40 @@
 # CyPylor — Versions
 
+## 0.4.0 — 2026-12-16
+
+Minor release: three input events that were lost now arrive (fixes made in Cyngine's copy,
+2026-12-12). No API or format change; the event stream changes, and with it two frozen digests.
+
+* **Mouse moves are folded** (`InputSystem`): a move waiting in the queue absorbs the next move
+  of the same kind and device (relative deltas add up, the absolute position is replaced). A
+  fast mouse during a long frame used to fill the queue, and what came after (a key release)
+  was dropped. Only the two newest events are looked at: nothing is folded across a button or a
+  key, so the order with them stays.
+* **A context change keeps the other bindings' state** (`InputSystem`): adding or removing a
+  mapping context restarted every binding of every context, so a held key fired `Pressed` again
+  and its `Hold` started over. A context whose bindings did not change now keeps their state
+  (timers, edges, smoothing); a binding that becomes blocked or freed starts afresh.
+* **Short gamepad / joystick presses** (`Sdl3DeviceBackend`): button state was only polled, so a
+  button pressed and released between two `poll()` calls was lost. The event watch notes every
+  button change in a 256-entry ring, which `poll()` replays in order before it reads the state
+  (a full ring leaves the last word to the polled state).
+* **Trace follows `CYINSIGHTLIB_ENABLED`** when `CYPYLOR_TRACE_ENABLED` is not defined
+  (`src/core/Insight.h`), for a host that compiles the sources itself, as Cyngine does. The CMake
+  build still defines `CYPYLOR_TRACE_ENABLED` from `CYPYLOR_TRACE`.
+* **clang-cl**: CyPylor's targets use `/clang:-ffp-contract=off /clang:-fno-fast-math` instead of
+  `/fp:precise`, which Clang 23 rejects next to the `-ffp-contract=off` CySkalyr propagates
+  (`-Woverriding-option`, an error under `/WX`). MSVC keeps `/fp:precise`.
+* **Changed digests**: `session.stateHash` `0xaf8e543059360ea1` → `0x62a9d95cc47edffe`,
+  `format.replay.cypr` `0xff0a740b333c5a45` → `0x09a3f4415e61c60f`, 20 → 19 combos in the
+  fingerprint session (it adds or removes a context every 900 ticks). Every other digest is
+  unchanged. Replays recorded with 0.3 still load; where a context was added or removed while a
+  key was held, `InputPlayer::firstDivergentTick()` now reports that tick.
+* **New tests**: `otherContextLeavesHeldKeysAlone` and `mouseFloodDoesNotDropTheKeyRelease`
+  (`cypylor_enhanced_input`), a press and a release between two updates
+  (`cypylor_sdl3_virtual_gamepad`), `cypylor_insight_follows_off` (and `_on` with
+  `CYPYLOR_TRACE=ON`).
+* Validated with CySokl 0.4.0 (`19bd887`) and CySkalyr 0.12.0 (`a1414a4`).
+
 ## 0.3.2 — 2026-12-04
 
 Patch release: no API, format or result change.

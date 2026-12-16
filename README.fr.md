@@ -12,7 +12,7 @@
     </td>
     <td width="300" align="right" valign="top">
       <p><sub>Licence de la bibliothèque</sub><br><a href="LICENSE"><strong>MIT</strong></a></p>
-      <p><sub>Version</sub><br><a href="VERSION.fr.md"><strong>0.3.2</strong></a><br><strong>Distribution des sources</strong></p>
+      <p><sub>Version</sub><br><a href="VERSION.fr.md"><strong>0.4.0</strong></a><br><strong>Distribution des sources</strong></p>
       <p><sub>C++20 · Windows · Linux · macOS · Android</sub></p>
     </td>
   </tr>
@@ -27,7 +27,7 @@ CyPylor ne possède pas de fenêtre ; Core n'a aucune dépendance tierce à l'ex
 et repose sur CySkalyr, la bibliothèque de maths de Cyngine (+X vers l'avant, +Y à
 droite, +Z vers le haut, main gauche, centimètres).
 
-> **0.3.2 · Distribution des sources.** Consultez les [notes de version et limites des plateformes](VERSION.fr.md)
+> **0.4.0 · Distribution des sources.** Consultez les [notes de version et limites des plateformes](VERSION.fr.md)
 > avant l'intégration. Aucune désignation de maturité Alpha/Beta/Stable n'a été établie.
 
 ## Utiliser la bibliothèque
@@ -83,7 +83,7 @@ thread de jeu/entrée.
 
 Utilisez CMake 3.24+, un compilateur C++20 et Python 3 pour les scripts d'aide.
 Core nécessite **CySkalyr** et **CySokl**, toujours à leur dernière version (validée avec
-CySkalyr 0.12.0 et CySokl 0.3.1) : les scripts prennent les paquets officiels installés dans
+CySkalyr 0.12.0 et CySokl 0.4.0) : les scripts prennent les paquets officiels installés dans
 `../CySkalyr/build/install*` et `../CySokl/build/install*`, et refusent un paquet plus ancien
 que le dernier commit de son dépôt (ou prennent `CYSKALYR_PREFIX` / `CYSOKL_PREFIX`). Les presets Windows utilisent Visual Studio 2022 x64 ; ceux de Linux/macOS,
 Ninja. Android nécessite son NDK. Consultez les [limites des plateformes](VERSION.fr.md#limites-connues).
@@ -105,7 +105,7 @@ Ouvrez `Documentation/Documentation.html` depuis les sources pour le manuel
 anglais/français complet. L'aperçu de fichiers GitHub n'exécute pas le lecteur ;
 ouvrez le HTML local après avoir cloné/téléchargé les sources. Gardez le dossier
 `Documentation/` entier. La lecture ne nécessite ni serveur ni Node.js. Le manuel
-utilise **CyDoc 0.2.0** ; la bibliothèque CyPylor est en **0.3.2**.
+utilise **CyDoc 0.2.0** ; la bibliothèque CyPylor est en **0.4.0**.
 
 ## Débogage avec CyInsightLib
 

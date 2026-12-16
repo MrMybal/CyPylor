@@ -5,8 +5,8 @@
 #include <cstdint>
 
 #define CYPYLOR_VERSION_MAJOR 0
-#define CYPYLOR_VERSION_MINOR 3
-#define CYPYLOR_VERSION_PATCH 2
+#define CYPYLOR_VERSION_MINOR 4
+#define CYPYLOR_VERSION_PATCH 0
 
 namespace cypylor {
 
@@ -19,7 +19,7 @@ struct Version {
 inline constexpr Version kVersion{CYPYLOR_VERSION_MAJOR, CYPYLOR_VERSION_MINOR,
                                   CYPYLOR_VERSION_PATCH};
 
-constexpr const char* versionString() noexcept { return "0.3.2"; }
+constexpr const char* versionString() noexcept { return "0.4.0"; }
 
 /// Version of the binary formats written by the replay recorder and the binding codecs.
 /// Replay 2: values in Cyngine's frame and units (cm, cm/s^2; CySkalyr's exact maths). Version 1

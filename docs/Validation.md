@@ -36,33 +36,40 @@ Android: `python scripts/build_android.py`, then the test executables through `a
 | Suite | Milestone | Covers |
 | --- | --- | --- |
 | `cypylor_contracts` | 0 | struct sizes / PODs, constexpr FNV-1a ids, CRC-32, USB HID scancodes == SDL, gamepad enums == SDL, DualSense packet vs SDL testcontroller blocks, device manager, virtual backend, **no SDL include in `include/cypylor/`** (public headers include only CyPylor, CySkalyr and standard headers) |
+| `cypylor_insight_follows_off` / `_on` | 0.4 | without `CYPYLOR_TRACE_ENABLED`, the trace follows `CYINSIGHTLIB_ENABLED` (`_on` with `CYPYLOR_TRACE=ON` only) |
 | `cypylor_cyskalyr_link` | 0.2 | linked CySkalyr / CySokl versions equal the headers', one CySokl per process, strict floating-point environment (static and shared) |
-| `cypylor_enhanced_input` | 1 | phases, in-frame tap, WASD composites, accumulation, every modifier, every timed trigger, priorities + consumption, chords / blockers, combos, action-level triggers, live context edits, mouse / stick sources, **0 allocation over 2 000 updates**, backend lifetimes, **modifier memo bit-identical to a fresh computation** |
+| `cypylor_enhanced_input` | 1 | phases, in-frame tap, WASD composites, accumulation, every modifier, every timed trigger, priorities + consumption, chords / blockers, combos, action-level triggers, live context edits, **a context change leaves the other bindings' state alone**, mouse / stick sources, **mouse moves folded (20 000 moves, the key release kept)**, **0 allocation over 2 000 updates**, backend lifetimes, **modifier memo bit-identical to a fresh computation** |
 | `cypylor_multiplayer_touch` | 1 | 8 players, hot-plug, manual (recorded) assignment, haptic routing, tap / double tap / long press / swipe / drag / pinch / rotate, 10-finger limit, prompts per family + keyboard layouts, HOTAS (16 axes, 128 buttons, hats, half axes), gyro, XR source |
 | `cypylor_rebinding` | 1 | capture (keyboard, filters, axis crossing, player filter, cancel, timeout), conflict policies, locked bindings, profiles, source text round-trip, text / binary codecs, corruption detection |
 | `cypylor_replay_determinism` | 1 | 5 000 ticks multi-device session recorded → saved → loaded → replayed twice, **bit-exact hash at every tick**, tamper detection, **0 allocation while recording**, bounded recorder, format version 1 refused with its message |
 | `cypylor_fingerprints` | 0.2 | frozen FNV-1a digests of every result family (modifiers, haptics packets, binding / replay files, 6 000-tick session with gestures and XR, replay demo `body.x`): **the same bits on Windows, Linux and Android** |
-| `cypylor_sdl3_virtual_gamepad` | 2 | real `Sdl3DeviceBackend` with `SDL_AttachVirtualJoystick` (DualSense + HOTAS), haptics byte-exact, sensors converted to Cyngine's frame (rad/s, cm/s²), touchpad, `pollOnly` cohabitation, `discardDeviceEvents`, subsystem ref-counting, **0 C++ / 0 SDL allocation** |
+| `cypylor_sdl3_virtual_gamepad` | 2 | real `Sdl3DeviceBackend` with `SDL_AttachVirtualJoystick` (DualSense + HOTAS), haptics byte-exact, sensors converted to Cyngine's frame (rad/s, cm/s²), touchpad, `pollOnly` cohabitation, **a press and a release between two polls still seen**, `discardDeviceEvents`, subsystem ref-counting, **0 C++ / 0 SDL allocation** |
 | `cypylor_cyslyn_bridge` | 3 | HID forwarding, repeat filtering, focus loss release, mouse, 64-bit touch ids, 0 allocation |
 | `cypylor_openxr_input` | XR (opt-in) | `CyPylor::OpenXr` against a fake OpenXR runtime: entry points, action set / actions, bindings per profile (rejected profiles skipped), attach / sync, float / bool / vector2 / pose reads (converted to Cyngine's frame, cm), invalid tracking, inactive hand, haptics defaults and clamp, cooperative modes, teardown, 0 allocation per frame |
 | `cypylor_measurements` | 3 (opt-in) | µs/frame for 256 actions × 4 players + recorder, 0 allocation |
 
-## Reference results (2026-12-04, CyPylor 0.3.2 on CySkalyr 0.12.0 `a1414a4` and CySokl 0.3.1 `a2a6c2d`, MSVC Release, `/W4 /WX`)
+## Reference results (2026-12-16, CyPylor 0.4.0 on CySkalyr 0.12.0 `a1414a4` and CySokl 0.4.0 `19bd887`, MSVC Release and Clang 23.1.7 `clang-cl`, `/W4 /WX`)
 
-The counts, the replay events and every frozen digest are the same as with CyPylor 0.2.0 on
-CySkalyr 0.6 and 0.7: CySkalyr 0.7 to 0.12.0 change no result CyPylor uses. Windows and Linux
-(GCC 13) pass every suite, static and shared.
+CyPylor 0.4.0 changes the event stream (mouse moves folded, binding state kept across context
+changes): `session.stateHash` and `format.replay.cypr` moved and the fingerprint session counts
+19 combos instead of 20 (VERSION.md). Every other digest, the replay events and the demo's
+`body.x` are unchanged. The installed CySkalyr 0.12.0 packages of `../CySkalyr/build` were built
+against CySokl 0.3.1 and are refused by `cypylor_cyskalyr_link` next to CySokl 0.4.0: 0.4.0 was
+validated on CySkalyr `a1414a4` rebuilt against CySokl 0.4.0 (`CYSKALYR_SOURCE_DIR`), until
+CySkalyr reinstalls its packages. Windows (MSVC and Clang 23.1.7) and Linux (Clang 23.1.7) pass
+every suite, static and shared.
 
 | Suite | Checks |
 | --- | --- |
 | Contracts | 564 |
+| InsightFollowsCyInsightLibRegression | 2 |
 | CySkalyrLinkRegression | 6 |
-| EnhancedInputRegression | 168 |
+| EnhancedInputRegression | 180 |
 | MultiPlayerAndTouchRegression | 127 |
 | RebindingRegression | 118 |
 | ReplayDeterminismRegression | 26 (5 000 ticks, 10 526 events) |
 | FingerprintRegression | 67 |
-| Sdl3VirtualGamepadRegression | 92 |
+| Sdl3VirtualGamepadRegression | 116 |
 | CySlynBridgeRegression | 25 |
 | OpenXrInputRegression | 75 |
 | Measurements | 4 |

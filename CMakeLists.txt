@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(CyPylor
-    VERSION 0.3.2
+    VERSION 0.4.0
     DESCRIPTION "Standalone C++20 Enhanced Input engine for Cyngine (window-independent)"
     LANGUAGES C CXX
 )
@@ -51,7 +51,15 @@ function(cypylor_apply_compiler_flags TARGET_NAME)
         POSITION_INDEPENDENT_CODE ON
     )
     if(MSVC)
-        target_compile_options(${TARGET_NAME} PRIVATE /W4 /permissive- /Zc:__cplusplus /utf-8 /fp:precise)
+        target_compile_options(${TARGET_NAME} PRIVATE /W4 /permissive- /Zc:__cplusplus /utf-8)
+        if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+            # clang-cl (Cyngine's compiler): no implicit FMA, as with GCC / Clang below. Clang 23
+            # rejects /fp:precise next to -ffp-contract=off (-Woverriding-option), which CySkalyr
+            # also propagates to its consumers.
+            target_compile_options(${TARGET_NAME} PRIVATE /clang:-ffp-contract=off /clang:-fno-fast-math)
+        else()
+            target_compile_options(${TARGET_NAME} PRIVATE /fp:precise)
+        endif()
         if(CYPYLOR_WARNINGS_AS_ERRORS)
             target_compile_options(${TARGET_NAME} PRIVATE /WX)
         endif()
@@ -274,6 +282,11 @@ if(CYPYLOR_BUILD_TESTS)
     cypylor_add_test(cypylor_insight_disabled tests/InsightDisabledRegression.cpp)
     target_include_directories(cypylor_insight_disabled PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_compile_definitions(cypylor_insight_disabled PRIVATE CYPYLOR_TRACE_ENABLED=0)
+    # No CYPYLOR_TRACE_ENABLED: the trace follows CYINSIGHTLIB_ENABLED, as when a host compiles
+    # the sources itself.
+    cypylor_add_test(cypylor_insight_follows_off tests/InsightFollowsCyInsightLibRegression.cpp)
+    target_include_directories(cypylor_insight_follows_off PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_compile_definitions(cypylor_insight_follows_off PRIVATE CYINSIGHTLIB_ENABLED=0 CYPYLOR_TEST_EXPECTED_TRACE=0)
     cypylor_add_test(cypylor_cyskalyr_link tests/CySkalyrLinkRegression.cpp)
     cypylor_add_test(cypylor_enhanced_input tests/EnhancedInputRegression.cpp)
     cypylor_add_test(cypylor_multiplayer_touch tests/MultiPlayerAndTouchRegression.cpp)
@@ -288,6 +301,11 @@ if(CYPYLOR_BUILD_TESTS)
     if(CYPYLOR_TRACE)
         cypylor_add_test(cypylor_insight tests/InsightRegression.cpp)
         target_link_libraries(cypylor_insight PRIVATE cypylor_trace)
+        cypylor_add_test(cypylor_insight_follows_on tests/InsightFollowsCyInsightLibRegression.cpp)
+        target_include_directories(cypylor_insight_follows_on PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+        # CyInsightLib alone, not cypylor_trace, which would define CYPYLOR_TRACE_ENABLED.
+        target_link_libraries(cypylor_insight_follows_on PRIVATE CyInsightLib::Headers CyPylor::InsightRuntime)
+        target_compile_definitions(cypylor_insight_follows_on PRIVATE CYINSIGHTLIB_ENABLED=1 CYPYLOR_TEST_EXPECTED_TRACE=1)
     endif()
 
     # On Android SDL3 only runs inside an APK (SDLActivity + JNI): the virtual-joystick test is a

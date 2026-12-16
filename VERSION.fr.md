@@ -1,5 +1,45 @@
 # CyPylor — Versions
 
+## 0.4.0 — 2026-12-16
+
+Version mineure : trois événements d'entrée qui se perdaient arrivent désormais (corrections
+faites dans la copie de Cyngine le 2026-12-12). Aucun changement d'API ni de format ; le flux
+d'événements change, et avec lui deux empreintes figées.
+
+* **Les déplacements de souris sont fondus** (`InputSystem`) : un déplacement qui attend dans la
+  file absorbe le suivant du même genre et du même périphérique (les deltas relatifs s'ajoutent,
+  la position absolue est remplacée). Une souris rapide pendant une image longue remplissait la
+  file, et ce qui suivait (un relâchement de touche) était perdu. Seuls les deux événements les
+  plus récents sont regardés : rien n'est fondu à travers un bouton ou une touche, l'ordre avec
+  eux est gardé.
+* **Un changement de contexte garde l'état des autres liaisons** (`InputSystem`) : ajouter ou
+  retirer un contexte remettait à zéro toutes les liaisons de tous les contextes, si bien qu'une
+  touche tenue redéclenchait `Pressed` et que son `Hold` repartait. Un contexte dont les
+  liaisons n'ont pas changé garde leur état (minuteries, fronts, lissage) ; une liaison qui
+  devient bloquée ou libérée repart de zéro.
+* **Appuis courts sur manette ou joystick** (`Sdl3DeviceBackend`) : l'état des boutons n'était
+  lu que par sondage, et un bouton pressé puis relâché entre deux `poll()` était perdu. La
+  surveillance d'événements note chaque changement de bouton dans un anneau de 256 entrées, que
+  `poll()` rejoue dans l'ordre avant de lire l'état (anneau plein : l'état sondé a le dernier
+  mot).
+* **La trace suit `CYINSIGHTLIB_ENABLED`** quand `CYPYLOR_TRACE_ENABLED` n'est pas défini
+  (`src/core/Insight.h`), pour un hôte qui compile lui-même les sources, comme Cyngine. Le CMake
+  définit toujours `CYPYLOR_TRACE_ENABLED` d'après `CYPYLOR_TRACE`.
+* **clang-cl** : les cibles de CyPylor prennent `/clang:-ffp-contract=off /clang:-fno-fast-math`
+  au lieu de `/fp:precise`, que Clang 23 refuse à côté du `-ffp-contract=off` propagé par
+  CySkalyr (`-Woverriding-option`, une erreur sous `/WX`). MSVC garde `/fp:precise`.
+* **Empreintes modifiées** : `session.stateHash` `0xaf8e543059360ea1` → `0x62a9d95cc47edffe`,
+  `format.replay.cypr` `0xff0a740b333c5a45` → `0x09a3f4415e61c60f`, 20 → 19 combos dans la
+  session des empreintes (elle ajoute ou retire un contexte toutes les 900 ticks). Toutes les
+  autres empreintes sont inchangées. Les rejeux enregistrés en 0.3 se chargent toujours ; là où
+  un contexte a été ajouté ou retiré pendant qu'une touche était tenue,
+  `InputPlayer::firstDivergentTick()` signale désormais ce tick.
+* **Nouveaux tests** : `otherContextLeavesHeldKeysAlone` et `mouseFloodDoesNotDropTheKeyRelease`
+  (`cypylor_enhanced_input`), un appui et un relâchement entre deux mises à jour
+  (`cypylor_sdl3_virtual_gamepad`), `cypylor_insight_follows_off` (et `_on` avec
+  `CYPYLOR_TRACE=ON`).
+* Validée avec CySokl 0.4.0 (`19bd887`) et CySkalyr 0.12.0 (`a1414a4`).
+
 ## 0.3.2 — 2026-12-04
 
 Version corrective : aucun changement d'API, de format ni de résultat.

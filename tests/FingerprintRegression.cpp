@@ -85,10 +85,14 @@ constexpr Expected kExpected[] = {
     {"haptics.dualsense", 0x05373422b7393130ull, 20000},
     {"format.bindings.text", 0x903f72a719f1e64dull, 1},
     {"format.bindings.binary", 0x129a2f6b08037204ull, 1},
-    {"session.stateHash", 0xaf8e543059360ea1ull, 6000},
+    // session.stateHash and format.replay.cypr (which carries state hashes) moved in 0.4.0, with
+    // the combo count below. The session adds or removes the vehicle context every 900 ticks:
+    // the bindings of the other contexts now keep their state across that, where a held key
+    // used to fire Pressed again. Before: 0xaf8e543059360ea1 and 0xff0a740b333c5a45.
+    {"session.stateHash", 0x62a9d95cc47edffeull, 6000},
     {"session.gestures", 0xde6cea4c2c20164bull, 9664},
     {"session.xr", 0xfa682460bdfa533aull, 24000},
-    {"format.replay.cypr", 0xff0a740b333c5a45ull, 1},
+    {"format.replay.cypr", 0x09a3f4415e61c60full, 1},
 };
 // clang-format on
 
@@ -293,7 +297,7 @@ struct Session {
 };
 
 constexpr std::size_t kExpectedRawEvents = 25183;
-constexpr std::uint64_t kExpectedCombos = 20;
+constexpr std::uint64_t kExpectedCombos = 19; // 20 when a context change restarted held keys
 
 void sessionFingerprints() {
     constexpr int kTicks = 6000;

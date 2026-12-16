@@ -27,7 +27,7 @@ does not forward window keyboard/mouse events.
 
 Add the CySkalyr and CySokl install prefixes to `CMAKE_PREFIX_PATH`, or set
 `CYSKALYR_PREFIX` / `CYSOKL_PREFIX` for the helper scripts. CyPylor follows
-the latest CySkalyr and CySokl (validated with CySkalyr 0.12.0 and CySokl 0.3.1); the scripts refuse an installed package older than the last commit of its repository. For Android, pass `CySkalyr_DIR` and
+the latest CySkalyr and CySokl (validated with CySkalyr 0.12.0 and CySokl 0.4.0); the scripts refuse an installed package older than the last commit of its repository. For Android, pass `CySkalyr_DIR` and
 `CySokl_DIR` (the NDK toolchain searches its sysroot only); `build_android.py`
 does it. A shared CySkalyr on Windows needs its DLLs next to the executable.
 

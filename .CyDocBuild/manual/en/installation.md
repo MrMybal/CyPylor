@@ -14,7 +14,7 @@ next: actions
 
 Use CMake 3.24+, a C++20 compiler and Python 3 for the helper scripts. Core
 requires **CySkalyr** (Cyngine's maths library) and **CySokl**, always at their latest
-version (validated with CySkalyr 0.12.0 and CySokl 0.3.1). Windows
+version (validated with CySkalyr 0.12.0 and CySokl 0.4.0). Windows
 presets target Visual Studio 2022 x64. Linux/macOS presets use Ninja with GCC or
 Clang. Android cross-compilation requires the Android NDK and its CMake toolchain.
 Linux/macOS presets are supplied; those platforms still require target validation.

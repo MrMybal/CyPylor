@@ -40,6 +40,18 @@ struct HotplugEvent {
     SDL_JoystickID instance = 0;
 };
 
+// Button changes seen by the event watch between two polls. The state is read by
+// polling, which only sees what is true at that moment: a button pressed and released between
+// two frames was lost. The watch notes each change, and poll() replays them before it reads.
+constexpr std::size_t kButtonQueue = 256;
+
+struct ButtonEvent {
+    SDL_JoystickID instance = 0;
+    std::uint8_t button = 0;
+    bool down = false;
+    bool gamepad = false; ///< a gamepad button (SDL's gamepad numbering), else a raw joystick one
+};
+
 struct SdlDevice {
     bool alive = false;
     SDL_JoystickID instance = 0;
@@ -151,6 +163,17 @@ struct Sdl3DeviceBackend::Impl {
     std::array<HotplugEvent, kHotplugQueue> hotplug{};
     std::size_t hotplugHead = 0;
     std::size_t hotplugCount = 0;
+    std::array<ButtonEvent, kButtonQueue> buttonQueue{}; // under hotplugMutex
+    std::size_t buttonHead = 0;
+    std::size_t buttonCount = 0;
+
+    void noteButton(const ButtonEvent& b) noexcept {
+        std::lock_guard<std::mutex> lock(hotplugMutex);
+        if (buttonCount < buttonQueue.size()) { // full: the polled state still gives the last word
+            buttonQueue[(buttonHead + buttonCount) % buttonQueue.size()] = b;
+            ++buttonCount;
+        }
+    }
 
     // --- hot-plug watch: called by SDL when an event is *added* to the queue. Watchers never
     // remove events, so the host (CySlyn) still receives every event. May run on any thread.
@@ -158,6 +181,14 @@ struct Sdl3DeviceBackend::Impl {
         auto* self = static_cast<Impl*>(userdata);
         HotplugEvent h;
         switch (event->type) {
+        case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        case SDL_EVENT_GAMEPAD_BUTTON_UP:
+            self->noteButton({event->gbutton.which, event->gbutton.button, event->gbutton.down, true});
+            return true;
+        case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
+        case SDL_EVENT_JOYSTICK_BUTTON_UP:
+            self->noteButton({event->jbutton.which, event->jbutton.button, event->jbutton.down, false});
+            return true;
         case SDL_EVENT_JOYSTICK_ADDED:
             h = {HotplugKind::Added, event->jdevice.which};
             break;
@@ -362,6 +393,44 @@ struct Sdl3DeviceBackend::Impl {
         }
     }
 
+    /// Replays the button changes the watch noted since the last poll, in their order, so that
+    /// a press and a release that both fell between two polls reach the sink.
+    void replayButtons(IInputSink& out) noexcept {
+        for (;;) {
+            ButtonEvent b;
+            {
+                std::lock_guard<std::mutex> lock(hotplugMutex);
+                if (buttonCount == 0) {
+                    return;
+                }
+                b = buttonQueue[buttonHead];
+                buttonHead = (buttonHead + 1) % buttonQueue.size();
+                --buttonCount;
+            }
+            SdlDevice* d = find(b.instance);
+            if (d == nullptr) {
+                continue;
+            }
+            if (d->gamepad != nullptr) {
+                if (!b.gamepad || b.button >= SDL_GAMEPAD_BUTTON_COUNT) {
+                    continue; // a gamepad is read through its gamepad buttons only
+                }
+                const std::uint32_t bit = 1u << b.button;
+                if (b.down != ((d->gpButtons & bit) != 0)) {
+                    d->gpButtons = b.down ? (d->gpButtons | bit) : (d->gpButtons & ~bit);
+                    out.pushRaw(makeRaw(RawEventType::GamepadButton, d->id, b.button, b.down ? 1 : 0));
+                }
+            } else if (d->joystick != nullptr && !b.gamepad && b.button < d->info.numButtons) {
+                const std::uint64_t bit = 1ull << (b.button & 63u);
+                std::uint64_t& word = d->buttons[b.button >> 6];
+                if (b.down != ((word & bit) != 0)) {
+                    word = b.down ? (word | bit) : (word & ~bit);
+                    out.pushRaw(makeRaw(RawEventType::JoystickButton, d->id, b.button, b.down ? 1 : 0));
+                }
+            }
+        }
+    }
+
     void readGamepad(SdlDevice& d, IInputSink& out) noexcept {
         for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a) {
             float v = normalizeAxis(SDL_GetGamepadAxis(d.gamepad, static_cast<SDL_GamepadAxis>(a)));
@@ -521,6 +590,8 @@ void Sdl3DeviceBackend::shutdown() noexcept {
         std::lock_guard<std::mutex> lock(m.hotplugMutex);
         m.hotplugHead = 0;
         m.hotplugCount = 0;
+        m.buttonHead = 0;
+        m.buttonCount = 0;
     }
     m.initialized = false;
     m.sink = nullptr;
@@ -539,6 +610,7 @@ void Sdl3DeviceBackend::poll(IInputSink& sink) noexcept {
         SDL_UpdateJoysticks(); // cooperative: joystick state only, the event queue is untouched
     }
     m.processHotplug();
+    m.replayButtons(sink);
     for (auto& d : m.devices) {
         if (!d.alive) {
             continue;

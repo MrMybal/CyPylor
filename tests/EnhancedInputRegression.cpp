@@ -611,6 +611,79 @@ TEST_CASE(zeroAllocationInUpdate) {
     CHECK_EQ(sys.stats().droppedEvents, 0u);
 }
 
+TEST_CASE(otherContextLeavesHeldKeysAlone) {
+    // Adding or removing a context must not restart the bindings of the others: a held key
+    // does not fire Pressed again and its Hold keeps counting.
+    InputSystem sys;
+    sys.registerAction(InputActionDesc::make("Fire", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Charge", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Menu", ValueType::Bool));
+    MappingContext play("Play");
+    play.map("Fire"_action, InputSource::key(KeyCode::Space)).trigger(Trigger::pressed());
+    play.map("Charge"_action, InputSource::key(KeyCode::Num3)).trigger(Trigger::hold(0.5f));
+    MappingContext menu("Menu");
+    menu.map("Menu"_action, InputSource::key(KeyCode::Escape));
+    sys.addMappingContext(play, 0);
+
+    sys.pushKey(KeyCode::Space, true);
+    sys.pushKey(KeyCode::Num3, true);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("Fire"_action));
+    int fired = 1;
+    int firstCharge = -1;
+    for (int f = 2; f <= 45; ++f) {
+        if (f == 10) {
+            CHECK(sys.addMappingContext(menu, 10).isOk());
+        }
+        if (f == 20) {
+            CHECK(sys.removeMappingContext(menu.id()).isOk());
+        }
+        sys.update(kDt);
+        fired += sys.isTriggered("Fire"_action) ? 1 : 0;
+        if (firstCharge < 0 && sys.isTriggered("Charge"_action)) {
+            firstCharge = f;
+        }
+    }
+    CHECK_EQ(fired, 1);
+    CHECK_EQ(firstCharge, 30);
+    CHECK(sys.stats().rebuilds >= 3u);
+}
+
+TEST_CASE(mouseFloodDoesNotDropTheKeyRelease) {
+    // A long frame with a fast mouse: far more moves than the queue holds. They are folded,
+    // and the key release that follows is still there.
+    InputSystem sys;
+    sys.registerAction(InputActionDesc::make("Look", ValueType::Axis2D));
+    sys.registerAction(InputActionDesc::make("Jump", ValueType::Bool));
+    MappingContext ctx("Ctx");
+    ctx.map("Look"_action, InputSource::mouseDelta());
+    ctx.map("Jump"_action, InputSource::key(KeyCode::Space));
+    sys.addMappingContext(ctx, 0);
+
+    sys.pushKey(KeyCode::Space, true);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("Jump"_action));
+
+    const int moves = 20000;
+    for (int i = 0; i < moves; ++i) {
+        sys.pushMousePosition(static_cast<float>(i), 1.0f);
+        sys.pushMouseMotion(1.0f, 0.5f);
+    }
+    sys.pushKey(KeyCode::Space, false);
+    sys.update(kDt);
+    CHECK_EQ(sys.stats().droppedEvents, 0u);
+    CHECK_NEAR(sys.actionValue("Look"_action).x, static_cast<double>(moves), 1e-3);
+    CHECK_NEAR(sys.actionValue("Look"_action).y, 0.5 * static_cast<double>(moves), 1e-3);
+    CHECK(!sys.isTriggered("Jump"_action));
+
+    // The order with a button is kept: a move, a click, a move stay three events.
+    sys.pushMouseMotion(1.0f, 0.0f);
+    sys.pushMouseButton(MouseButton::Left, true);
+    sys.pushMouseMotion(2.0f, 0.0f);
+    sys.update(kDt);
+    CHECK_NEAR(sys.actionValue("Look"_action).x, 3.0, 1e-5);
+}
+
 TEST_CASE(backendLifetime) {
     // Backend destroyed before the system: it detaches itself and its devices disconnect.
     InputSystem sys;
@@ -653,6 +726,8 @@ int main() {
     RUN_TEST(actionLevelTriggersAndRuntimeEdits);
     RUN_TEST(mouseAndStickSources);
     RUN_TEST(zeroAllocationInUpdate);
+    RUN_TEST(otherContextLeavesHeldKeysAlone);
+    RUN_TEST(mouseFloodDoesNotDropTheKeyRelease);
     RUN_TEST(backendLifetime);
     return cypylor_test::finish("EnhancedInputRegression");
 }
