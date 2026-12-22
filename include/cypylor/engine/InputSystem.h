@@ -107,7 +107,8 @@ public:
     void pushJoystickHat(DeviceId device, std::uint8_t hat, std::uint8_t mask) noexcept;
     void pushTouch(TouchPhase phase, std::uint32_t fingerId, float x, float y,
                    float pressure = 1.0f, DeviceId device = kBuiltinTouch) noexcept;
-    /// Releases every held key / button of every device (window focus loss).
+    /// Releases every held key / button / hat / touch of every device (window focus loss), those
+    /// pressed since the last update() included. Queued: applied in order by the next update().
     void releaseAll() noexcept;
 
     // --- frame -------------------------------------------------------------------------------

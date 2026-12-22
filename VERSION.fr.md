@@ -37,6 +37,12 @@ Corrections issues de l'audit du 22 décembre 2026.
   membre, `true` par défaut) la fait appeler par `onFocusChanged(false)`. Les gâchettes
   adaptatives et les lumières sont des réglages et restent en place ; le runtime OpenXR arrête
   lui-même ses vibrations quand la session perd le focus.
+* **B4 — `releaseAll()` relâche aussi ce qui vient d'être pressé** (`InputSystem`) : elle regardait
+  l'état du dernier `update()`, si bien qu'un clic, une touche ou un doigt posé dans l'image même
+  de la perte de focus restait enfoncé jusqu'au prochain appui. La demande passe maintenant dans
+  la file et s'applique dans l'ordre, sous forme de relâchements ordinaires : le format des rejeux
+  ne change pas. Elle annule aussi les doigts d'un hôte qui déclare son propre écran tactile au
+  lieu de celui d'origine.
 
 ## 0.4.0 — 2026-12-16
 

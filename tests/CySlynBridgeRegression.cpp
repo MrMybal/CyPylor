@@ -88,6 +88,65 @@ TEST_CASE(focusLossReleasesEverything) {
     CHECK(f.sys.isTriggered("Jump"_action));
 }
 
+// What is pressed in the very frame of the focus loss is still in the queue: its release will not
+// come either.
+TEST_CASE(focusLossReleasesWhatWasJustPressed) {
+    Fixture f;
+    CySlynBridge bridge(f.sys);
+    InputRecorder recorder;
+    recorder.start(16, 256);
+    f.sys.setRecorder(&recorder);
+    f.sys.update(kDt);
+    bridge.onKey(44, true);
+    bridge.onMouseButton(1, true);
+    bridge.onTouch(TouchPhase::Down, 0xDEADBEEFCAFEull, 0.5f, 0.5f);
+    bridge.onFocusChanged(false);
+    f.sys.update(kDt);
+    CHECK(f.sys.wasStarted("Fire"_action)); // the click did happen
+    f.sys.update(kDt);
+    CHECK(!f.sys.isTriggered("Jump"_action));
+    CHECK(!f.sys.isTriggered("Fire"_action));
+    CHECK(f.sys.wasCompleted("Fire"_action));
+    CHECK_EQ(f.sys.readSource(0, InputSource::touchPosition()).x, 0.0f);
+
+    // A press that comes after the release is a new press.
+    f.sys.pushKey(KeyCode::Space, true);
+    f.sys.releaseAll();
+    f.sys.pushKey(KeyCode::Space, true);
+    f.sys.update(kDt);
+    f.sys.update(kDt);
+    CHECK(f.sys.isTriggered("Jump"_action));
+    f.sys.setRecorder(nullptr);
+
+    // The replay sees plain releases: same format, same result.
+    std::vector<std::uint8_t> file;
+    recorder.recording().save(file);
+    InputRecording loaded;
+    CHECK(loaded.load(file).isOk());
+    Fixture g;
+    CHECK(InputPlayer(loaded).playAll(g.sys).isOk());
+    CHECK_EQ(g.sys.stateHash(), f.sys.stateHash());
+}
+
+// Same thing when the host declares its own devices instead of the built-in ones.
+TEST_CASE(focusLossReleasesHostDevices) {
+    InputSystemConfig config;
+    config.createBuiltinDevices = false;
+    InputSystem sys(config);
+    DeviceInfo screen;
+    screen.id = makeDeviceId(1, 7);
+    screen.kind = DeviceKind::Touch;
+    sys.connectDevice(screen);
+    CySlynBridge bridge(sys, CySlynBridgeConfig{.touch = screen.id});
+    sys.update(kDt);
+    bridge.onTouch(TouchPhase::Down, 5, 0.5f, 0.5f);
+    sys.update(kDt);
+    CHECK_EQ(sys.readSource(0, InputSource::touchPosition()).x, 0.5f);
+    bridge.onFocusChanged(false);
+    sys.update(kDt);
+    CHECK_EQ(sys.readSource(0, InputSource::touchPosition()).x, 0.0f);
+}
+
 // A long rumble must not go on after Alt+Tab, whoever is playing and whichever motors run.
 TEST_CASE(focusLossStopsRumble) {
     InputSystem sys;
@@ -179,6 +238,8 @@ TEST_CASE(bridgeDoesNotAllocate) {
 int main() {
     RUN_TEST(keyboardAndRepeats);
     RUN_TEST(focusLossReleasesEverything);
+    RUN_TEST(focusLossReleasesWhatWasJustPressed);
+    RUN_TEST(focusLossReleasesHostDevices);
     RUN_TEST(focusLossStopsRumble);
     RUN_TEST(mouseAndTouch);
     RUN_TEST(bridgeDoesNotAllocate);

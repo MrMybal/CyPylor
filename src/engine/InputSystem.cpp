@@ -425,6 +425,8 @@ struct InputSystem::Impl final : IActionStateLookup {
     }
 
     void applyEvent(const RawInputEvent& e) noexcept;
+    /// Records and applies a queued event. Returns the number of events applied.
+    std::uint32_t processEvent(const RawInputEvent& e) noexcept;
     void checkCapture(const RawInputEvent& e, const DeviceSlot* slot) noexcept;
     void pollXr() noexcept;
     InputValue read(const PlayerData& p, InputSource s) const noexcept;
@@ -480,6 +482,26 @@ struct InputSystem::Impl final : IActionStateLookup {
 // ---------------------------------------------------------------------------
 // Event application
 // ---------------------------------------------------------------------------
+namespace {
+/// In the queue only: "release everything at this point". update() turns it into plain release
+/// events, so neither a recording nor a replay ever contains it.
+constexpr auto kReleaseAllMarker = static_cast<RawEventType>(0xFF);
+
+RawInputEvent makeEvent(RawEventType type, DeviceId device, std::uint16_t code, std::uint8_t flags,
+                        float v0 = 0.0f, float v1 = 0.0f, float v2 = 0.0f, std::uint32_t aux = 0) noexcept {
+    RawInputEvent e;
+    e.type = type;
+    e.device = device;
+    e.code = code;
+    e.flags = flags;
+    e.aux = aux;
+    e.v[0] = v0;
+    e.v[1] = v1;
+    e.v[2] = v2;
+    return e;
+}
+} // namespace
+
 void InputSystem::Impl::checkCapture(const RawInputEvent& e, const DeviceSlot* slot) noexcept {
     if (captureStatus != CaptureStatus::Listening || !slot || !slot->connected) {
         return;
@@ -792,6 +814,60 @@ void InputSystem::Impl::applyEvent(const RawInputEvent& e) noexcept {
     default:
         break;
     }
+}
+
+std::uint32_t InputSystem::Impl::processEvent(const RawInputEvent& e) noexcept {
+    if (e.type != kReleaseAllMarker) {
+        if (recorder) {
+            recorder->onEvent(e);
+        }
+        applyEvent(e);
+        return 1;
+    }
+    std::uint32_t released = 0;
+    DeviceId touchDevice = kInvalidDevice; // touch points are not kept per device
+    for (const DeviceSlot& s : devices.slots()) {
+        if (!s.used || !s.connected) {
+            continue;
+        }
+        const DeviceId id = s.info.id;
+        if (id == kBuiltinTouch || (s.info.kind == DeviceKind::Touch && !touchDevice.valid())) {
+            touchDevice = id;
+        }
+        for (std::uint16_t k = 0; k < kKeyCodeCount; ++k) {
+            if (testBit64(s.keyboard.down.data(), k)) {
+                released += processEvent(makeEvent(RawEventType::Key, id, k, 0));
+            }
+        }
+        for (std::uint16_t b = 1; b <= kMaxMouseButtons; ++b) {
+            if (s.mouse.buttons & (1u << (b - 1u))) {
+                released += processEvent(makeEvent(RawEventType::MouseButton, id, b, 0));
+            }
+        }
+        for (std::uint16_t b = 0; b < kGamepadButtonCount; ++b) {
+            if (s.gamepad.buttons & (1u << b)) {
+                released += processEvent(makeEvent(RawEventType::GamepadButton, id, b, 0));
+            }
+        }
+        for (std::uint16_t b = 0; b < kMaxJoystickButtons; ++b) {
+            if (testBit64(s.joystick.buttons.data(), b)) {
+                released += processEvent(makeEvent(RawEventType::JoystickButton, id, b, 0));
+            }
+        }
+        for (std::uint16_t h = 0; h < kMaxJoystickHats; ++h) {
+            if (s.joystick.hats[h]) {
+                released += processEvent(makeEvent(RawEventType::JoystickHat, id, h, 0));
+            }
+        }
+    }
+    for (const TouchPoint& t : gestures.touches()) {
+        if (t.active) {
+            released += processEvent(makeEvent(RawEventType::Touch, touchDevice, 0,
+                                               static_cast<std::uint8_t>(TouchPhase::Cancel), t.position.x,
+                                               t.position.y, 0.0f, t.fingerId));
+        }
+    }
+    return released;
 }
 
 void InputSystem::Impl::pollXr() noexcept {
@@ -1425,22 +1501,6 @@ void InputSystem::disconnectDevice(DeviceId device) noexcept {
     impl_->enqueue(e);
 }
 
-namespace {
-RawInputEvent makeEvent(RawEventType type, DeviceId device, std::uint16_t code, std::uint8_t flags,
-                        float v0 = 0.0f, float v1 = 0.0f, float v2 = 0.0f, std::uint32_t aux = 0) noexcept {
-    RawInputEvent e;
-    e.type = type;
-    e.device = device;
-    e.code = code;
-    e.flags = flags;
-    e.aux = aux;
-    e.v[0] = v0;
-    e.v[1] = v1;
-    e.v[2] = v2;
-    return e;
-}
-} // namespace
-
 void InputSystem::pushKey(KeyCode key, bool down, DeviceId device) noexcept {
     impl_->enqueue(makeEvent(RawEventType::Key, device, static_cast<std::uint16_t>(key), down ? 1 : 0));
 }
@@ -1485,44 +1545,8 @@ void InputSystem::pushTouch(TouchPhase phase, std::uint32_t fingerId, float x, f
 }
 
 void InputSystem::releaseAll() noexcept {
-    Impl& m = *impl_;
-    for (const DeviceSlot& s : m.devices.slots()) {
-        if (!s.used || !s.connected) {
-            continue;
-        }
-        const DeviceId id = s.info.id;
-        for (std::uint16_t k = 0; k < kKeyCodeCount; ++k) {
-            if (testBit64(s.keyboard.down.data(), k)) {
-                m.enqueue(makeEvent(RawEventType::Key, id, k, 0));
-            }
-        }
-        for (std::uint16_t b = 1; b <= kMaxMouseButtons; ++b) {
-            if (s.mouse.buttons & (1u << (b - 1u))) {
-                m.enqueue(makeEvent(RawEventType::MouseButton, id, b, 0));
-            }
-        }
-        for (std::uint16_t b = 0; b < kGamepadButtonCount; ++b) {
-            if (s.gamepad.buttons & (1u << b)) {
-                m.enqueue(makeEvent(RawEventType::GamepadButton, id, b, 0));
-            }
-        }
-        for (std::uint16_t b = 0; b < kMaxJoystickButtons; ++b) {
-            if (testBit64(s.joystick.buttons.data(), b)) {
-                m.enqueue(makeEvent(RawEventType::JoystickButton, id, b, 0));
-            }
-        }
-        for (std::uint16_t h = 0; h < kMaxJoystickHats; ++h) {
-            if (s.joystick.hats[h]) {
-                m.enqueue(makeEvent(RawEventType::JoystickHat, id, h, 0));
-            }
-        }
-    }
-    for (const TouchPoint& t : m.gestures.touches()) {
-        if (t.active) {
-            m.enqueue(makeEvent(RawEventType::Touch, kBuiltinTouch, 0, static_cast<std::uint8_t>(TouchPhase::Cancel),
-                                t.position.x, t.position.y, 0.0f, t.fingerId));
-        }
-    }
+    // Queued: what is still waiting in the queue (a click in the same frame) is released too.
+    impl_->enqueue(makeEvent(kReleaseAllMarker, kInvalidDevice, 0, 0));
 }
 
 void InputSystem::update(float dt) noexcept {
@@ -1557,11 +1581,7 @@ void InputSystem::update(float dt) noexcept {
             const RawInputEvent e = m.queue[m.queueHead];
             m.queueHead = (m.queueHead + 1) % m.queue.size();
             --m.queueCount;
-            if (m.recorder) {
-                m.recorder->onEvent(e);
-            }
-            m.applyEvent(e);
-            ++processed;
+            processed += m.processEvent(e);
         }
         m.gestures.endFrame();
     }

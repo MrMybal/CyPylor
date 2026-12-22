@@ -34,6 +34,11 @@ Corrections from the audit of 2026-12-22.
   `CySlynBridgeConfig::stopRumbleOnFocusLoss` (last member, `true` by default) makes
   `onFocusChanged(false)` call it. Adaptive triggers and lights are settings and stay as they are;
   the OpenXR runtime stops its own haptics when the session loses focus.
+* **B4 — `releaseAll()` releases what was just pressed** (`InputSystem`): it looked at the state of
+  the last `update()`, so a click, a key or a finger pressed in the very frame of the focus loss
+  stayed down until the next press. The request is now queued and applied in order, as plain
+  release events: the replay format does not change. It also cancels the touches of a host that
+  declares its own touch device instead of the built-in one.
 
 ## 0.4.0 — 2026-12-16
 
