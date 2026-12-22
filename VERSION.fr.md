@@ -68,6 +68,11 @@ Corrections issues de l'audit du 22 décembre 2026.
   `xrSyncActions` échouait (session perdue), `beginFrame()` rendait l'erreur et gardait les
   dernières valeurs, si bien qu'une gâchette enfoncée le restait. Les deux manettes deviennent
   maintenant inactives ; elles reviennent à la première synchronisation qui réussit.
+* Aucune empreinte figée ne change. `update()` coûte environ 3 ns de plus par touche liée
+  (3 200 touches : 121 → 130 µs, MSVC Release), toujours sans allocation.
+* Validé avec CySkalyr 0.12.1 sur CySokl 0.4.0 (paquets installés) et 0.5.0 (`065c09a`) : MSVC
+  statique, partagé, Core seul et ASan, paquet installé et consommateur, GCC sous Linux avec et
+  sans ASan / UBSan. Android n'a pas été relancé.
 
 ## 0.4.0 — 2026-12-16
 

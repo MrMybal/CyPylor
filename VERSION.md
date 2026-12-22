@@ -61,6 +61,11 @@ Corrections from the audit of 2026-12-22.
   `xrSyncActions` failed (session lost), `beginFrame()` returned the error and kept the last
   values, so a pulled trigger stayed pulled. Both controllers now become inactive; they come back
   with the next sync that succeeds.
+* No frozen digest changes. `update()` costs about 3 ns more per binding (3 200 bindings:
+  121 → 130 µs, MSVC Release), still without allocation.
+* Validated with CySkalyr 0.12.1 on CySokl 0.4.0 (installed packages) and 0.5.0 (`065c09a`): MSVC
+  static, shared, Core only and ASan, installed package and consumer, GCC on Linux with and
+  without ASan / UBSan. Android was not run again.
 
 ## 0.4.0 — 2026-12-16
 
