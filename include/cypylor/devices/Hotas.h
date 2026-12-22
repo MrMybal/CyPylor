@@ -39,7 +39,9 @@ struct JoystickState {
     std::array<std::uint64_t, 2> buttons{};      ///< 128 button bits
     std::array<std::uint64_t, 2> pressedEdges{}; ///< pressed at least once this frame
     std::array<std::uint8_t, kMaxJoystickHats> hats{};
-    std::array<std::uint8_t, kMaxJoystickHats> hatEdges{};
+    std::array<std::uint8_t, kMaxJoystickHats> hatEdges{}; ///< directions pressed at least once this frame
+    std::array<std::uint64_t, 2> repressedEdges{};         ///< pressed twice or more this frame
+    std::array<std::uint8_t, kMaxJoystickHats> hatRepressedEdges{};
 
     [[nodiscard]] constexpr bool isDown(std::uint8_t button) const noexcept {
         return button < kMaxJoystickButtons && ((buttons[button >> 6] >> (button & 63u)) & 1u);

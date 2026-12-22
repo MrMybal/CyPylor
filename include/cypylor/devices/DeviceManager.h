@@ -19,6 +19,7 @@ namespace cypylor {
 struct KeyboardState {
     std::array<std::uint64_t, kKeyCodeCount / 64> down{};
     std::array<std::uint64_t, kKeyCodeCount / 64> pressedEdges{};
+    std::array<std::uint64_t, kKeyCodeCount / 64> repressedEdges{}; ///< pressed twice or more this frame
 
     [[nodiscard]] constexpr bool isDown(KeyCode key) const noexcept {
         const auto k = static_cast<std::uint16_t>(key);

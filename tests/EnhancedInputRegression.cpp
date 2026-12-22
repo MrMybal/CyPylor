@@ -577,6 +577,190 @@ TEST_CASE(releaseTriggersOnTheAction) {
     CHECK(!sys.isTriggered("Dodge"_action));
 }
 
+// Let go and pressed again between two updates is a new press, whatever the device, and wherever
+// the trigger is.
+TEST_CASE(pressedAgainInOneFrame) {
+    InputSystem sys;
+    VirtualDeviceBackend pads;
+    sys.addBackend(pads);
+    const DeviceId pad = pads.addGamepad(ControllerFamily::Xbox);
+    const DeviceId stick = pads.addJoystick(JoystickKind::FlightStick, 2, 40, 1);
+    sys.update(kDt);
+    sys.assignDevice(pad, 0);
+    sys.assignDevice(stick, 0);
+    sys.registerAction(InputActionDesc::make("Plain", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("OnBinding", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("OnAction", ValueType::Bool).trigger(Trigger::pressed()));
+    sys.registerAction(InputActionDesc::make("LetGo", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("LetGoAction", ValueType::Bool).trigger(Trigger::released()));
+    sys.registerAction(InputActionDesc::make("Double", ValueType::Bool));
+
+    const InputSource sources[] = {InputSource::key(KeyCode::F13), InputSource::mouseButton(MouseButton::Left),
+                                   InputSource::gamepadButton(GamepadButton::South),
+                                   InputSource::joystickButton(37), InputSource::joystickHat(0, kHatUp)};
+    for (const InputSource& source : sources) {
+        const auto push = [&](bool down) {
+            switch (source.kind) {
+            case SourceKind::Key: sys.pushKey(KeyCode::F13, down); break;
+            case SourceKind::MouseButton: sys.pushMouseButton(MouseButton::Left, down); break;
+            case SourceKind::GamepadButton: sys.pushGamepadButton(pad, GamepadButton::South, down); break;
+            case SourceKind::JoystickButton: sys.pushJoystickButton(stick, 37, down); break;
+            default: sys.pushJoystickHat(stick, 0, down ? kHatUp : 0); break;
+            }
+        };
+        MappingContext ctx("Ctx");
+        ctx.map("Plain"_action, source);
+        ctx.map("OnBinding"_action, source).trigger(Trigger::pressed());
+        ctx.map("OnAction"_action, source);
+        ctx.map("LetGo"_action, source).trigger(Trigger::released());
+        ctx.map("LetGoAction"_action, source);
+        ctx.map("Double"_action, source).trigger(Trigger::doubleTap(0.2f, 0.3f));
+        sys.addMappingContext(ctx, 0);
+        int started = 0, onBinding = 0, onAction = 0, letGo = 0, letGoAction = 0, doubles = 0;
+        const auto step = [&] {
+            sys.update(kDt);
+            started += sys.wasStarted("Plain"_action) ? 1 : 0;
+            onBinding += sys.isTriggered("OnBinding"_action) ? 1 : 0;
+            onAction += sys.isTriggered("OnAction"_action) ? 1 : 0;
+            letGo += sys.isTriggered("LetGo"_action) ? 1 : 0;
+            letGoAction += sys.isTriggered("LetGoAction"_action) ? 1 : 0;
+            doubles += sys.isTriggered("Double"_action) ? 1 : 0;
+        };
+        const auto expect = [&](int presses, int doubleTaps) {
+            CHECK_EQ(started, presses);
+            CHECK_EQ(onBinding, presses);
+            CHECK_EQ(onAction, presses);
+            CHECK_EQ(letGo, presses);
+            CHECK_EQ(letGoAction, presses);
+            CHECK_EQ(doubles, doubleTaps);
+            started = onBinding = onAction = letGo = letGoAction = doubles = 0;
+            for (int i = 0; i < 30; ++i) {
+                sys.update(kDt);
+            }
+        };
+
+        // Held, then let go and pressed again in one frame.
+        push(true);
+        step();
+        push(false);
+        push(true);
+        step();
+        CHECK(sys.isTriggered("Plain"_action));
+        push(false);
+        step();
+        step();
+        expect(2, 1);
+
+        // A whole click in one frame, the next press in the following one.
+        push(true);
+        push(false);
+        step();
+        push(true);
+        step();
+        push(false);
+        step();
+        step();
+        expect(2, 1);
+
+        // Two whole clicks in one frame: the frame can only trigger once, but it is a double tap.
+        push(true);
+        push(false);
+        push(true);
+        push(false);
+        step();
+        CHECK_EQ(doubles, 1);
+        CHECK_EQ(onBinding, 1);
+        step();
+        step();
+        CHECK_EQ(onBinding, 1);
+        CHECK_EQ(started, 1);
+        CHECK_EQ(letGo, 2);
+        CHECK_EQ(letGoAction, 2);
+        for (int i = 0; i < 30; ++i) {
+            sys.update(kDt);
+        }
+        sys.removeMappingContext("Ctx"_context, 0);
+    }
+}
+
+// Same thing for the gestures that last one frame: at 10 frames per second, two quick taps end in
+// two frames in a row.
+TEST_CASE(tapsInTwoFramesInARow) {
+    InputSystem sys;
+    sys.registerAction(InputActionDesc::make("Select", ValueType::Bool));
+    MappingContext ctx("Ctx");
+    ctx.map("Select"_action, InputSource::gesture(GestureType::Tap)).trigger(Trigger::pressed());
+    sys.addMappingContext(ctx, 0);
+    int selected = 0;
+    for (int i = 0; i < 4; ++i) {
+        if (i < 2) {
+            sys.pushTouch(TouchPhase::Down, 1, 0.5f, 0.5f);
+            sys.pushTouch(TouchPhase::Up, 1, 0.5f, 0.5f);
+        }
+        sys.update(0.1f);
+        selected += sys.isTriggered("Select"_action) ? 1 : 0;
+    }
+    CHECK_EQ(selected, 2);
+}
+
+TEST_CASE(pressedAgainKeepsTheRest) {
+    InputSystem sys;
+    VirtualDeviceBackend more;
+    sys.addBackend(more);
+    const DeviceId second = more.addKeyboard();
+    sys.registerAction(InputActionDesc::make("Charge", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Jump", ValueType::Bool).trigger(Trigger::pressed()));
+    sys.registerAction(InputActionDesc::make("Step", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Dash", ValueType::Bool)
+                           .trigger(Trigger::combo().then("Step"_action).then("Step"_action, 0.3f)));
+    MappingContext ctx("Ctx");
+    ctx.map("Charge"_action, InputSource::key(KeyCode::C)).trigger(Trigger::hold(0.5f));
+    ctx.map("Jump"_action, InputSource::key(KeyCode::Space));
+    ctx.map("Jump"_action, InputSource::key(KeyCode::J));
+    ctx.map("Step"_action, InputSource::key(KeyCode::D));
+    sys.addMappingContext(ctx, 0);
+    sys.update(kDt);
+
+    // Hold starts over: the key was let go.
+    sys.pushKey(KeyCode::C, true);
+    frames(sys, 24);
+    sys.pushKey(KeyCode::C, false);
+    sys.pushKey(KeyCode::C, true);
+    frames(sys, 24);
+    CHECK(!sys.isTriggered("Charge"_action));
+    frames(sys, 8);
+    CHECK(sys.isTriggered("Charge"_action));
+
+    // The action stays held by its other key, or by the same key of another keyboard: not a press.
+    sys.pushKey(KeyCode::J, true);
+    frames(sys, 2);
+    sys.pushKey(KeyCode::Space, true);
+    frames(sys, 2);
+    sys.pushKey(KeyCode::Space, false);
+    sys.pushKey(KeyCode::Space, true);
+    sys.update(kDt);
+    CHECK(!sys.isTriggered("Jump"_action));
+    sys.pushKey(KeyCode::Space, false);
+    sys.pushKey(KeyCode::J, true, second);
+    frames(sys, 2);
+    sys.pushKey(KeyCode::J, false);
+    sys.pushKey(KeyCode::J, true);
+    sys.update(kDt);
+    CHECK(!sys.isTriggered("Jump"_action));
+    sys.pushKey(KeyCode::J, false);
+    sys.pushKey(KeyCode::J, false, second);
+    frames(sys, 2);
+
+    // A combo sees both presses.
+    sys.pushKey(KeyCode::D, true);
+    sys.update(kDt);
+    CHECK(!sys.isTriggered("Dash"_action));
+    sys.pushKey(KeyCode::D, false);
+    sys.pushKey(KeyCode::D, true);
+    sys.update(kDt);
+    CHECK(sys.isTriggered("Dash"_action));
+}
+
 TEST_CASE(mouseAndStickSources) {
     InputSystem sys;
     sys.registerAction(InputActionDesc::make("Look", ValueType::Axis2D));
@@ -793,6 +977,9 @@ int main() {
     RUN_TEST(combos);
     RUN_TEST(actionLevelTriggersAndRuntimeEdits);
     RUN_TEST(releaseTriggersOnTheAction);
+    RUN_TEST(pressedAgainInOneFrame);
+    RUN_TEST(tapsInTwoFramesInARow);
+    RUN_TEST(pressedAgainKeepsTheRest);
     RUN_TEST(mouseAndStickSources);
     RUN_TEST(zeroAllocationInUpdate);
     RUN_TEST(otherContextLeavesHeldKeysAlone);

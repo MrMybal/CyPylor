@@ -43,6 +43,19 @@ Corrections issues de l'audit du 22 décembre 2026.
   la file et s'applique dans l'ordre, sous forme de relâchements ordinaires : le format des rejeux
   ne change pas. Elle annule aussi les doigts d'un hôte qui déclare son propre écran tactile au
   lieu de celui d'origine.
+* **B5 — relâcher puis réappuyer dans la même image est un nouvel appui** (`InputSystem`) : les
+  actions sont évaluées une fois par `update()`, sur l'état final, si bien que des clics rapides à
+  faible nombre d'images par seconde manquaient : un bouton tenu, relâché et réappuyé entre deux
+  mises à jour, ou un clic entier dans une image et l'appui suivant dans la suivante. Les
+  déclencheurs voient maintenant aussi l'instant entre les deux appuis : `Pressed` et `Started`
+  reviennent, `Released` et `Tap` se déclenchent pour le premier appui, `Hold` repart de zéro, un
+  combo compte les deux, et deux clics dans une seule image font un `DoubleTap`. Pareil pour les
+  gestes tap et swipe dans deux images de suite.
+  *Résultat modifié*, seulement dans ces images : un enregistrement de la 0.4.0 qui en contient une
+  se charge toujours, et `InputPlayer::firstDivergentTick()` la signale. *Ajouts à l'API* :
+  `repressedEdges` dans `KeyboardState`, `MouseState`, `GamepadState` et `JoystickState`,
+  `hatRepressedEdges` dans `JoystickState` ; la taille de ces structures change, il faut donc
+  recompiler ce qui les inclut.
 
 ## 0.4.0 — 2026-12-16
 

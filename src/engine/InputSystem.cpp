@@ -151,6 +151,14 @@ bool testBit64(const std::uint64_t* words, std::uint32_t bit) noexcept {
     return (words[bit >> 6] >> (bit & 63u)) & 1u;
 }
 
+/// Notes a press of the frame: the first one in `edges`, the next ones in `repressed` too.
+void markPress(std::uint64_t* edges, std::uint64_t* repressed, std::uint32_t bit) noexcept {
+    if (testBit64(edges, bit)) {
+        setBit64(repressed, bit, true);
+    }
+    setBit64(edges, bit, true);
+}
+
 } // namespace
 
 // ===========================================================================
@@ -430,6 +438,9 @@ struct InputSystem::Impl final : IActionStateLookup {
     void checkCapture(const RawInputEvent& e, const DeviceSlot* slot) noexcept;
     void pollXr() noexcept;
     InputValue read(const PlayerData& p, InputSource s) const noexcept;
+    /// Presses of a source since the last update(), 2 at most for one button; 0 when it never was
+    /// let go.
+    std::uint32_t pressesThisFrame(const PlayerData& p, InputSource s) const noexcept;
     void evaluatePlayer(PlayerIndex index, float dt) noexcept;
     Status routeHaptic(PlayerIndex player, IDeviceBackend*& backend, DeviceId& device) const noexcept;
 
@@ -663,7 +674,7 @@ void InputSystem::Impl::applyEvent(const RawInputEvent& e) noexcept {
             return;
         }
         if (down && !testBit64(slot->keyboard.down.data(), e.code)) {
-            setBit64(slot->keyboard.pressedEdges.data(), e.code, true);
+            markPress(slot->keyboard.pressedEdges.data(), slot->keyboard.repressedEdges.data(), e.code);
         }
         setBit64(slot->keyboard.down.data(), e.code, down);
         if (down) {
@@ -686,6 +697,7 @@ void InputSystem::Impl::applyEvent(const RawInputEvent& e) noexcept {
         }
         const auto bit = static_cast<std::uint8_t>(1u << (e.code - 1u));
         if (down && !(slot->mouse.buttons & bit)) {
+            slot->mouse.repressedEdges = static_cast<std::uint8_t>(slot->mouse.repressedEdges | (slot->mouse.pressedEdges & bit));
             slot->mouse.pressedEdges = static_cast<std::uint8_t>(slot->mouse.pressedEdges | bit);
         }
         slot->mouse.buttons = static_cast<std::uint8_t>(down ? (slot->mouse.buttons | bit) : (slot->mouse.buttons & ~bit));
@@ -705,6 +717,7 @@ void InputSystem::Impl::applyEvent(const RawInputEvent& e) noexcept {
         }
         const std::uint32_t bit = 1u << e.code;
         if (down && !(slot->gamepad.buttons & bit)) {
+            slot->gamepad.repressedEdges |= slot->gamepad.pressedEdges & bit;
             slot->gamepad.pressedEdges |= bit;
         }
         slot->gamepad.buttons = down ? (slot->gamepad.buttons | bit) : (slot->gamepad.buttons & ~bit);
@@ -751,24 +764,28 @@ void InputSystem::Impl::applyEvent(const RawInputEvent& e) noexcept {
             return;
         }
         if (down && !testBit64(slot->joystick.buttons.data(), e.code)) {
-            setBit64(slot->joystick.pressedEdges.data(), e.code, true);
+            markPress(slot->joystick.pressedEdges.data(), slot->joystick.repressedEdges.data(), e.code);
         }
         setBit64(slot->joystick.buttons.data(), e.code, down);
         if (down) {
             devices.markActive(*slot, tick);
         }
         break;
-    case RawEventType::JoystickHat:
+    case RawEventType::JoystickHat: {
         if (e.code >= kMaxJoystickHats) {
             return;
         }
-        slot->joystick.hatEdges[e.code] = static_cast<std::uint8_t>(
-            slot->joystick.hatEdges[e.code] | (e.flags & ~slot->joystick.hats[e.code]));
+        std::uint8_t& edges = slot->joystick.hatEdges[e.code];
+        std::uint8_t& repressed = slot->joystick.hatRepressedEdges[e.code];
+        const auto pressed = static_cast<std::uint8_t>(e.flags & ~slot->joystick.hats[e.code]);
+        repressed = static_cast<std::uint8_t>(repressed | (edges & pressed));
+        edges = static_cast<std::uint8_t>(edges | pressed);
         slot->joystick.hats[e.code] = e.flags;
         if (e.flags) {
             devices.markActive(*slot, tick);
         }
         break;
+    }
     case RawEventType::Touch:
         gestures.onTouch(static_cast<TouchPhase>(e.flags), e.aux, e.v[0], e.v[1], e.v[2]);
         devices.markActive(*slot, tick);
@@ -1142,9 +1159,87 @@ InputValue InputSystem::Impl::read(const PlayerData& p, InputSource s) const noe
     return out;
 }
 
+std::uint32_t InputSystem::Impl::pressesThisFrame(const PlayerData& p, InputSource s) const noexcept {
+    std::uint32_t presses = 0;
+    if (s.kind == SourceKind::Gesture) {
+        for (const GestureEvent& g : gestures.events()) { // a tap, a swipe...: each one is a press
+            presses += static_cast<std::uint16_t>(g.type) == s.code && g.phase == GesturePhase::Instant ? 1u : 0u;
+        }
+        return presses;
+    }
+    const auto slots = devices.slots();
+    const DeviceKind kind = sourceDeviceKind(s);
+    for (std::uint8_t i = 0; i < p.deviceCount; ++i) {
+        const DeviceSlot& d = slots[p.deviceSlots[i]];
+        if (d.info.kind != kind) {
+            continue;
+        }
+        bool down = false;
+        bool once = false;
+        bool twice = false;
+        switch (s.kind) {
+        case SourceKind::Key:
+            if (s.code < kKeyCodeCount) {
+                down = testBit64(d.keyboard.down.data(), s.code);
+                once = testBit64(d.keyboard.pressedEdges.data(), s.code);
+                twice = testBit64(d.keyboard.repressedEdges.data(), s.code);
+            }
+            break;
+        case SourceKind::MouseButton:
+            if (s.code >= 1 && s.code <= kMaxMouseButtons) {
+                const std::uint32_t bit = 1u << (s.code - 1u);
+                down = (d.mouse.buttons & bit) != 0;
+                once = (d.mouse.pressedEdges & bit) != 0;
+                twice = (d.mouse.repressedEdges & bit) != 0;
+            }
+            break;
+        case SourceKind::GamepadButton:
+            if (s.code < kGamepadButtonCount) {
+                const std::uint32_t bit = 1u << s.code;
+                down = (d.gamepad.buttons & bit) != 0;
+                once = (d.gamepad.pressedEdges & bit) != 0;
+                twice = (d.gamepad.repressedEdges & bit) != 0;
+            }
+            break;
+        case SourceKind::JoystickButton:
+            if (s.code < kMaxJoystickButtons) {
+                down = testBit64(d.joystick.buttons.data(), s.code);
+                once = testBit64(d.joystick.pressedEdges.data(), s.code);
+                twice = testBit64(d.joystick.repressedEdges.data(), s.code);
+            }
+            break;
+        case SourceKind::JoystickHat:
+            if (s.code < kMaxJoystickHats) {
+                down = (d.joystick.hats[s.code] & s.component) == s.component;
+                once = (d.joystick.hatEdges[s.code] & s.component) != 0;
+                twice = (d.joystick.hatRepressedEdges[s.code] & s.component) != 0;
+            }
+            break;
+        default:
+            return 0; // analog, or read once per frame
+        }
+        if (down && !once) {
+            return 0; // held all along by this device: the source was never let go
+        }
+        presses += (once ? 1u : 0u) + (twice ? 1u : 0u);
+    }
+    return presses;
+}
+
 // ---------------------------------------------------------------------------
 // Evaluation
 // ---------------------------------------------------------------------------
+namespace {
+/// What the triggers may look up at an instant inside the frame: the chords, but not the steps of
+/// a combo, which would count twice.
+struct InstantLookup final : IActionStateLookup {
+    explicit InstantLookup(const IActionStateLookup& l) noexcept : lookup(l) {}
+    TriggerState triggerState(ActionId action) const noexcept override { return lookup.triggerState(action); }
+    bool justTriggered(ActionId) const noexcept override { return false; }
+    const IActionStateLookup& lookup;
+};
+} // namespace
+
 void InputSystem::Impl::evaluatePlayer(PlayerIndex index, float dt) noexcept {
     CYPYLOR_SCOPE("CyPylor::InputSystem::Impl::evaluatePlayer");
     PlayerData& p = players[index];
@@ -1152,6 +1247,7 @@ void InputSystem::Impl::evaluatePlayer(PlayerIndex index, float dt) noexcept {
     const bool suppress = (captureStatus == CaptureStatus::Listening && captureOptions.blockActionsWhileListening) ||
                           captureEndTick == tick;
     bool anyActive = false;
+    const InstantLookup instantLookup(*this);
 
     for (const std::uint16_t slot : p.evalOrder) {
         const InputActionDesc& desc = actions[slot];
@@ -1160,6 +1256,13 @@ void InputSystem::Impl::evaluatePlayer(PlayerIndex index, float dt) noexcept {
         TriggerState mapping = TriggerState::None;
         TriggerState gate = TriggerState::None; // what the bindings let the action's triggers do
         bool bindingTriggers = false;
+        // A source let go and pressed again since the last update() is one more press. The triggers
+        // see the instant between the two presses first ("between"), then the end of the frame.
+        InputValue betweenAcc = acc;
+        TriggerState betweenMapping = TriggerState::None;
+        TriggerState betweenGate = TriggerState::None;
+        bool pressedAgain = false;
+        bool firstPressToo = false; // both presses are in this frame
 
         for (std::uint32_t i = p.rangeBegin[slot]; i < p.rangeEnd[slot]; ++i) {
             BindingInstance& inst = p.bindings[i];
@@ -1175,19 +1278,36 @@ void InputSystem::Impl::evaluatePlayer(PlayerIndex index, float dt) noexcept {
             for (std::uint8_t k = 0; k < b.modifierCount; ++k) {
                 v = applyModifier(b.modifiers[k], inst.mods[k], v, dt);
             }
-            const TriggerState st = evaluateTriggerSet(b.triggers.data(), inst.trig.data(), b.triggerCount, v, dt, this);
-            if (st > mapping) {
-                mapping = st;
-            }
+            const auto instant = [&](const InputValue& value) {
+                return evaluateTriggerSet(b.triggers.data(), inst.trig.data(), b.triggerCount, value, 0.0f, &instantLookup);
+            };
             // A binding with an explicit trigger passes its own result on. One without only reads
             // its source, and the frame it is let go still belongs to it: Released, Tap and
             // HoldAndRelease on the action trigger on that very frame.
-            TriggerState pass = st;
-            if (pass == TriggerState::None && inst.wasActive && !hasExplicitTrigger(b)) {
-                pass = evaluateTriggerSet(b.triggers.data(), inst.trig.data(), b.triggerCount,
-                                          InputValue::fromBool(true), 0.0f, this);
+            const auto passed = [&](TriggerState state, bool letGo) {
+                return state == TriggerState::None && letGo && !hasExplicitTrigger(b) ? instant(InputValue::fromBool(true))
+                                                                                       : state;
+            };
+            const bool again = raw.asBool() && pressesThisFrame(p, b.source) > (inst.wasActive ? 0u : 1u);
+            if (again) {
+                if (!inst.wasActive) {
+                    (void)instant(v);
+                    firstPressToo = true;
+                }
+                const TriggerState between = instant(InputValue::zero(desc.valueType));
+                betweenMapping = std::max(betweenMapping, between);
+                betweenGate = std::max(betweenGate, passed(between, true));
+                pressedAgain = true;
             }
+            const TriggerState st = evaluateTriggerSet(b.triggers.data(), inst.trig.data(), b.triggerCount, v, dt, this);
+            const TriggerState pass = passed(st, inst.wasActive);
+            mapping = std::max(mapping, st);
             gate = std::max(gate, pass);
+            if (!again) {
+                betweenMapping = std::max(betweenMapping, st);
+                betweenGate = std::max(betweenGate, pass);
+                accumulate(betweenAcc, v, desc.accumulation);
+            }
             bindingTriggers |= b.triggerCount > 0;
             inst.wasActive = v.asBool();
             accumulate(acc, v, desc.accumulation);
@@ -1196,12 +1316,35 @@ void InputSystem::Impl::evaluatePlayer(PlayerIndex index, float dt) noexcept {
         for (std::uint8_t k = 0; k < desc.modifierCount; ++k) {
             acc = applyModifier(desc.modifiers[k], rt.mods[k], acc, dt);
         }
+        TriggerState between = betweenMapping;
+        if (pressedAgain && desc.triggerCount > 0) {
+            const auto instant = [&](const InputValue& value) {
+                return evaluateTriggerSet(desc.triggers.data(), rt.trig.data(), desc.triggerCount, value, 0.0f, &instantLookup);
+            };
+            if (firstPressToo) {
+                (void)instant(acc);
+            }
+            if (betweenAcc.asBool()) { // still held by another binding
+                for (std::uint8_t k = 0; k < desc.modifierCount; ++k) {
+                    ModifierState copy = rt.mods[k];
+                    betweenAcc = applyModifier(desc.modifiers[k], copy, betweenAcc, dt);
+                }
+            }
+            const TriggerState actionLevel = instant(betweenAcc);
+            between = bindingTriggers ? std::min(betweenGate, actionLevel) : actionLevel;
+        }
         TriggerState final = mapping;
         if (desc.triggerCount > 0) {
             const TriggerState actionLevel =
                 evaluateTriggerSet(desc.triggers.data(), rt.trig.data(), desc.triggerCount, acc, dt, this);
             // The bindings filter the action's triggers only when one of them has triggers.
             final = bindingTriggers ? std::min(gate, actionLevel) : actionLevel;
+        }
+        if (pressedAgain) {
+            if (between == TriggerState::None) {
+                advanceActionState(rt.state, TriggerState::None, 0.0f); // let go: the action starts again
+            }
+            final = std::max(final, between); // a trigger that fires on the release fires this frame
         }
 
         advanceActionState(rt.state, final, dt);

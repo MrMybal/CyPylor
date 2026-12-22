@@ -73,6 +73,12 @@ polling performs 0 SDL allocation as well.
   action has a trigger. As soon as one has, both levels must agree on the same frame: each binding
   filters its own source, and one without explicit trigger lets the frame of its release through
   (`Released`, `Tap` and `HoldAndRelease` trigger there).
+* **Pressed again within a frame**: an action has one state per `update()`. A button let go and
+  pressed again since the last one still counts as a new press: the triggers see the instant
+  between the two presses, then the end of the frame, and the strongest result is reported
+  (`Started` again, a new `Pressed`, or `Released` / `Tap` for the first press). `Completed` is not
+  reported in that frame, since the action is held when it ends. More than one press per frame
+  still triggers once; `DoubleTap` sees both.
 * **Phases** follow the Unreal Enhanced Input transition table (Started / Ongoing / Triggered /
   Completed / Canceled), exposed both as a bitmask of the frame (`events`) and a dominant phase.
 * The reported value is zero when the trigger state is None.

@@ -39,6 +39,17 @@ Corrections from the audit of 2026-12-22.
   stayed down until the next press. The request is now queued and applied in order, as plain
   release events: the replay format does not change. It also cancels the touches of a host that
   declares its own touch device instead of the built-in one.
+* **B5 — let go and pressed again in one frame is a new press** (`InputSystem`): actions are
+  evaluated once per `update()`, on the final state, so fast clicks at a low frame rate were
+  missed: a button held, let go and pressed again between two updates, or a whole click in one
+  frame and the next press in the following one. The triggers now also see the instant between the
+  two presses: `Pressed` and `Started` come again, `Released` and `Tap` fire for the first press,
+  `Hold` starts over, a combo counts both, and two clicks inside one frame make a `DoubleTap`.
+  Same thing for tap and swipe gestures in two frames in a row.
+  *Result change*, only in those frames: a recording of 0.4.0 that contains one still loads, and
+  `InputPlayer::firstDivergentTick()` reports it. *API additions*: `repressedEdges` in
+  `KeyboardState`, `MouseState`, `GamepadState` and `JoystickState`, `hatRepressedEdges` in
+  `JoystickState`; the size of these structures changes, so rebuild what includes them.
 
 ## 0.4.0 — 2026-12-16
 

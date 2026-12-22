@@ -131,14 +131,19 @@ void DeviceManager::beginFrame() noexcept {
             continue;
         }
         slot.keyboard.pressedEdges = {};
+        slot.keyboard.repressedEdges = {};
         slot.mouse.pressedEdges = 0;
+        slot.mouse.repressedEdges = 0;
         slot.mouse.deltaX = 0.0f;
         slot.mouse.deltaY = 0.0f;
         slot.mouse.wheelX = 0.0f;
         slot.mouse.wheelY = 0.0f;
         slot.gamepad.pressedEdges = 0;
+        slot.gamepad.repressedEdges = 0;
         slot.joystick.pressedEdges = {};
+        slot.joystick.repressedEdges = {};
         slot.joystick.hatEdges = {};
+        slot.joystick.hatRepressedEdges = {};
     }
 }
 

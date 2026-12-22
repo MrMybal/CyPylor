@@ -97,6 +97,7 @@ struct GamepadState {
     cyskalyr::Vec3 gyro{};  ///< rad/s, see GamepadSensor::Gyro
     cyskalyr::Vec3 accel{}; ///< cm/s^2, see GamepadSensor::Accelerometer
     std::array<TouchpadFinger, kMaxTouchpadFingers> touchpad{};
+    std::uint32_t repressedEdges = 0; ///< bit set if pressed twice or more during this frame
 
     [[nodiscard]] constexpr bool isDown(GamepadButton b) const noexcept {
         return (buttons >> static_cast<std::uint32_t>(b)) & 1u;

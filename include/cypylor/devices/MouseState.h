@@ -33,6 +33,7 @@ struct MouseState {
     float wheelY = 0.0f;
     std::uint8_t buttons = 0;      ///< bit (button-1) set while held
     std::uint8_t pressedEdges = 0; ///< bit set if pressed at least once during this frame
+    std::uint8_t repressedEdges = 0; ///< bit set if pressed twice or more during this frame
 
     [[nodiscard]] constexpr bool isDown(MouseButton button) const noexcept {
         return (buttons >> (static_cast<std::uint8_t>(button) - 1u)) & 1u;
