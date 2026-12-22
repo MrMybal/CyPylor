@@ -56,6 +56,11 @@ Corrections issues de l'audit du 22 décembre 2026.
   `repressedEdges` dans `KeyboardState`, `MouseState`, `GamepadState` et `JoystickState`,
   `hatRepressedEdges` dans `JoystickState` ; la taille de ces structures change, il faut donc
   recompiler ce qui les inclut.
+* **B6 — un glissement se termine toujours** (`GestureRecognizer`) : `Drag` / `Ended` ne venait que
+  si le doigt se levait seul. Un second doigt, un `Cancel` (perte de focus comprise) ou un nouveau
+  `Down` du même doigt arrêtait le glissement en silence, et l'application croyait qu'il
+  continuait. Ils envoient maintenant `Ended` une fois, à la dernière position, avec le dernier
+  mouvement.
 
 ## 0.4.0 — 2026-12-16
 

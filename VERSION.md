@@ -50,6 +50,10 @@ Corrections from the audit of 2026-12-22.
   `InputPlayer::firstDivergentTick()` reports it. *API additions*: `repressedEdges` in
   `KeyboardState`, `MouseState`, `GamepadState` and `JoystickState`, `hatRepressedEdges` in
   `JoystickState`; the size of these structures changes, so rebuild what includes them.
+* **B6 — a drag always ends** (`GestureRecognizer`): `Drag` / `Ended` came only when the finger
+  went up alone. A second finger, a `Cancel` (focus loss included) or a new `Down` of the same
+  finger stopped the drag in silence, and the application thought it was still going on. They now
+  send `Ended` once, at the last position, with the last motion.
 
 ## 0.4.0 — 2026-12-16
 

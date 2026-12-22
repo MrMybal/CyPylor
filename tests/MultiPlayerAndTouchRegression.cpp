@@ -5,7 +5,9 @@
 
 #include "cypylor/CyPylor.h"
 
+#include <cstdio>
 #include <cstring>
+#include <string_view>
 
 using namespace cypylor;
 using namespace cypylor::literals;
@@ -236,6 +238,72 @@ TEST_CASE(touchGestures) {
     CHECK_EQ(recognizer.activeTouchCount(), kMaxTouches);
 }
 
+// A drag that has begun always ends, whatever stops it.
+TEST_CASE(dragAlwaysEnds) {
+    for (const char* stop : {"up", "second finger", "cancel", "focus loss", "down again"}) {
+        InputSystem sys;
+        sys.update(kDt);
+        int began = 0, ended = 0;
+        bool endedLast = false;
+        const auto step = [&] {
+            sys.update(kDt);
+            for (const GestureEvent& g : sys.gestures()) {
+                if (g.type == GestureType::Drag) {
+                    began += g.phase == GesturePhase::Began ? 1 : 0;
+                    ended += g.phase == GesturePhase::Ended ? 1 : 0;
+                    endedLast = g.phase == GesturePhase::Ended;
+                    CHECK_EQ(g.fingerCount, 1);
+                }
+            }
+        };
+        sys.pushTouch(TouchPhase::Down, 1, 0.1f, 0.1f);
+        step();
+        sys.pushTouch(TouchPhase::Move, 1, 0.2f, 0.1f);
+        step();
+        CHECK_EQ(began, 1);
+        CHECK_EQ(ended, 0);
+
+        const std::string_view how = stop;
+        if (how == "up") {
+            sys.pushTouch(TouchPhase::Up, 1, 0.3f, 0.1f);
+        } else if (how == "second finger") {
+            sys.pushTouch(TouchPhase::Move, 1, 0.3f, 0.1f);
+            sys.pushTouch(TouchPhase::Down, 2, 0.5f, 0.5f);
+        } else if (how == "cancel") {
+            sys.pushTouch(TouchPhase::Cancel, 1, 0.3f, 0.1f);
+        } else if (how == "focus loss") {
+            sys.pushTouch(TouchPhase::Move, 1, 0.3f, 0.1f);
+            sys.releaseAll();
+        } else {
+            sys.pushTouch(TouchPhase::Move, 1, 0.3f, 0.1f);
+            sys.pushTouch(TouchPhase::Down, 1, 0.8f, 0.8f); // its Up was lost
+        }
+        step();
+        if (ended != 1) {
+            std::printf("    no end when stopped by: %s\n", stop);
+        }
+        CHECK_EQ(ended, 1);
+        GestureEvent end;
+        CHECK(hasGesture(sys, GestureType::Drag, &end) && end.phase == GesturePhase::Ended);
+        CHECK_NEAR(end.position.x, 0.3, 1e-6);
+        CHECK_NEAR(end.delta.x, 0.1, 1e-6); // the last motion is not lost
+
+        // It ends once, and does not begin again before a new touch.
+        sys.pushTouch(TouchPhase::Move, 1, 0.35f, 0.1f);
+        if (how != "down again") {
+            step();
+            step();
+            sys.pushTouch(TouchPhase::Up, 2, 0.5f, 0.5f);
+            sys.pushTouch(TouchPhase::Up, 1, 0.4f, 0.1f);
+            step();
+            step();
+            CHECK_EQ(began, 1);
+            CHECK_EQ(ended, 1);
+        }
+        CHECK(endedLast);
+    }
+}
+
 TEST_CASE(promptsFollowLastActiveDevice) {
     InputSystem sys;
     VirtualDeviceBackend pads;
@@ -399,6 +467,7 @@ int main() {
     RUN_TEST(eightPlayersAndHotPlug);
     RUN_TEST(hapticRouting);
     RUN_TEST(touchGestures);
+    RUN_TEST(dragAlwaysEnds);
     RUN_TEST(promptsFollowLastActiveDevice);
     RUN_TEST(hotasAndMotion);
     RUN_TEST(xrSource);

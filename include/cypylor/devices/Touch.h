@@ -35,6 +35,7 @@ enum class GestureType : std::uint8_t {
     Count
 };
 
+/// Drag: Began, then Changed, then always one Ended (finger up, second finger down, cancel).
 enum class GesturePhase : std::uint8_t { Instant = 0, Began, Changed, Ended };
 
 enum class SwipeDirection : std::uint8_t { None = 0, Left, Right, Up, Down };
@@ -103,6 +104,7 @@ private:
     };
 
     void emit(const GestureEvent& event) noexcept;
+    void endDrag(int index) noexcept; ///< emits Drag Ended if this touch is dragging
     int findTouch(std::uint32_t fingerId) const noexcept;
 
     GestureConfig config_;

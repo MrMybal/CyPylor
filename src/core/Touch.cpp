@@ -37,6 +37,21 @@ void GestureRecognizer::emit(const GestureEvent& event) noexcept {
     }
 }
 
+void GestureRecognizer::endDrag(int index) noexcept {
+    Tracker& tr = trackers_[index];
+    if (!tr.dragging) {
+        return;
+    }
+    tr.dragging = false;
+    GestureEvent e;
+    e.type = GestureType::Drag;
+    e.phase = GesturePhase::Ended;
+    e.fingerCount = 1;
+    e.position = touches_[index].position;
+    e.delta = e.position - tr.framePosition;
+    emit(e);
+}
+
 int GestureRecognizer::findTouch(std::uint32_t fingerId) const noexcept {
     for (int i = 0; i < kMaxTouches; ++i) {
         if (touches_[i].active && touches_[i].fingerId == fingerId) {
@@ -93,6 +108,7 @@ void GestureRecognizer::onTouch(TouchPhase phase, std::uint32_t fingerId, float 
         if (index < 0) {
             return; // more than kMaxTouches fingers: ignored
         }
+        endDrag(index); // the same finger again: its Up was lost
         TouchPoint& t = touches_[index];
         t = TouchPoint{fingerId, pos, pos, pressure, true};
         trackers_[index] = Tracker{};
@@ -102,6 +118,7 @@ void GestureRecognizer::onTouch(TouchPhase phase, std::uint32_t fingerId, float 
         if (activeTouchCount() >= 2) {
             for (int i = 0; i < kMaxTouches; ++i) {
                 if (touches_[i].active) {
+                    endDrag(i); // a drag is a one-finger gesture
                     trackers_[i].multiFinger = true;
                 }
             }
@@ -126,18 +143,10 @@ void GestureRecognizer::onTouch(TouchPhase phase, std::uint32_t fingerId, float 
 
     // Up / Cancel
     const float duration = static_cast<float>(time_ - tr.startTime);
+    endDrag(index);
     if (phase == TouchPhase::Up && !tr.multiFinger) {
         const cyskalyr::Vec2 delta = pos - t.startPosition;
         const float dist = cyskalyr::distance(pos, t.startPosition);
-        if (tr.dragging) {
-            GestureEvent e;
-            e.type = GestureType::Drag;
-            e.phase = GesturePhase::Ended;
-            e.fingerCount = 1;
-            e.position = pos;
-            e.delta = pos - tr.framePosition;
-            emit(e);
-        }
         if (!tr.moved && !tr.longPressFired && duration <= config_.tapMaxDuration + 1.0e-5f) {
             GestureEvent e;
             e.type = GestureType::Tap;
