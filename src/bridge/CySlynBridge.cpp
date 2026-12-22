@@ -110,6 +110,9 @@ void CySlynBridge::onFocusChanged(bool focused) noexcept {
         return;
     }
     focused_ = focused;
+    if (!focused && config_.stopRumbleOnFocusLoss) {
+        system_->stopRumble(); // a host that stops updating in background never ends it otherwise
+    }
     if (!focused && config_.releaseOnFocusLoss) {
         system_->releaseAll(); // no stuck keys after Alt+Tab
         fingerUsed_ = {};

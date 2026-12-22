@@ -28,6 +28,12 @@ Corrections from the audit of 2026-12-22.
   *Format*: `kBindingFormatVersion` stays 1, files of 0.4.0 are read as before; 0.4.0 refuses a file
   that uses one of the new names or a number, as it refused the one it wrote itself. The binary
   codec is unchanged.
+* **A1 — focus loss stops the rumble** (`CySlynBridge`): a long rumble went on after Alt+Tab, and
+  without end for a host that stops updating in background. *API additions*:
+  `InputSystem::stopRumble()` stops the body and trigger motors of every device at once, and
+  `CySlynBridgeConfig::stopRumbleOnFocusLoss` (last member, `true` by default) makes
+  `onFocusChanged(false)` call it. Adaptive triggers and lights are settings and stay as they are;
+  the OpenXR runtime stops its own haptics when the session loses focus.
 
 ## 0.4.0 — 2026-12-16
 

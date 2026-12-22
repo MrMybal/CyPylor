@@ -1713,6 +1713,16 @@ Status InputSystem::playTriggerRumble(PlayerIndex player, const TriggerRumbleReq
     return s.isOk() ? backend->setTriggerRumble(device, request) : s;
 }
 
+void InputSystem::stopRumble() noexcept {
+    for (const DeviceSlot& s : impl_->devices.slots()) {
+        IDeviceBackend* backend = s.used && s.connected ? impl_->backendOf(s.info.id) : nullptr;
+        if (backend) {
+            (void)backend->setRumble(s.info.id, RumbleRequest{}); // Unsupported: nothing to stop
+            (void)backend->setTriggerRumble(s.info.id, TriggerRumbleRequest{});
+        }
+    }
+}
+
 Status InputSystem::setLightColor(PlayerIndex player, LedColor color) noexcept {
     IDeviceBackend* backend = nullptr;
     DeviceId device{};

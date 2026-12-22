@@ -133,7 +133,7 @@ case MouseButton:  bridge.onMouseButton(e.button, e.down); break;        // 1 = 
 case MouseWheel:   bridge.onMouseWheel(e.wheelX, e.wheelY); break;
 case Touch:        bridge.onTouch(phase, e.fingerId, e.x, e.y, e.pressure); break; // normalized
 case FocusGained:  bridge.onFocusChanged(true); break;
-case FocusLost:    bridge.onFocusChanged(false); break;                  // releases held keys
+case FocusLost:    bridge.onFocusChanged(false); break;                  // releases held keys, stops rumble
 ```
 
 Requirements on CySlyn:

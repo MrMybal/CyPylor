@@ -44,7 +44,7 @@ Android: `python scripts/build_android.py`, then the test executables through `a
 | `cypylor_replay_determinism` | 1 | 5 000 ticks multi-device session recorded → saved → loaded → replayed twice, **bit-exact hash at every tick**, tamper detection, **0 allocation while recording**, bounded recorder, format version 1 refused with its message |
 | `cypylor_fingerprints` | 0.2 | frozen FNV-1a digests of every result family (modifiers, haptics packets, binding / replay files, 6 000-tick session with gestures and XR, replay demo `body.x`): **the same bits on Windows, Linux and Android** |
 | `cypylor_sdl3_virtual_gamepad` | 2 | real `Sdl3DeviceBackend` with `SDL_AttachVirtualJoystick` (DualSense + HOTAS), haptics byte-exact, sensors converted to Cyngine's frame (rad/s, cm/s²), touchpad, `pollOnly` cohabitation, **a press and a release between two polls still seen**, `discardDeviceEvents`, subsystem ref-counting, **0 C++ / 0 SDL allocation** |
-| `cypylor_cyslyn_bridge` | 3 | HID forwarding, repeat filtering, focus loss release, mouse, 64-bit touch ids, 0 allocation |
+| `cypylor_cyslyn_bridge` | 3 | HID forwarding, repeat filtering, focus loss release and rumble stop, mouse, 64-bit touch ids, 0 allocation |
 | `cypylor_openxr_input` | XR (opt-in) | `CyPylor::OpenXr` against a fake OpenXR runtime: entry points, action set / actions, bindings per profile (rejected profiles skipped), attach / sync, float / bool / vector2 / pose reads (converted to Cyngine's frame, cm), invalid tracking, inactive hand, haptics defaults and clamp, cooperative modes, teardown, 0 allocation per frame |
 | `cypylor_measurements` | 3 (opt-in) | µs/frame for 256 actions × 4 players + recorder, 0 allocation |
 

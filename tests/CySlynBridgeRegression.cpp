@@ -88,6 +88,42 @@ TEST_CASE(focusLossReleasesEverything) {
     CHECK(f.sys.isTriggered("Jump"_action));
 }
 
+// A long rumble must not go on after Alt+Tab, whoever is playing and whichever motors run.
+TEST_CASE(focusLossStopsRumble) {
+    InputSystem sys;
+    VirtualDeviceBackend pads;
+    sys.addBackend(pads);
+    const DeviceId dualSense = pads.addGamepad(ControllerFamily::PlayStation, "DualSense");
+    const DeviceId xbox = pads.addGamepad(ControllerFamily::Xbox, "Xbox Series");
+    CySlynBridge bridge(sys);
+    sys.update(kDt);
+
+    const auto play = [&] {
+        CHECK(sys.playRumble(0, {0.5f, 0.5f, 60000}).isOk());
+        CHECK(sys.playRumble(1, {0.2f, 0.9f, 60000}).isOk());
+        CHECK(sys.playTriggerRumble(1, {0.5f, 1.0f, 60000}).isOk());
+    };
+    play();
+    CHECK(sys.setAdaptiveTriggers(0, AdaptiveTriggerEffect::weapon(0.3f, 0.7f, 0.9f), {}).isOk());
+    bridge.onFocusChanged(false); // stops at once: the game may not call update() in background
+    for (const DeviceId pad : {dualSense, xbox}) {
+        const RumbleRequest& r = pads.haptics(pad)->rumble;
+        CHECK(r.lowFrequency == 0.0f && r.highFrequency == 0.0f && r.durationMs == 0u);
+    }
+    const TriggerRumbleRequest& t = pads.haptics(xbox)->triggerRumble;
+    CHECK(t.left == 0.0f && t.right == 0.0f && t.durationMs == 0u);
+    // Adaptive triggers are a setting, not a vibration that runs: the game would have to know it
+    // must send them again.
+    CHECK_EQ(pads.haptics(dualSense)->adaptiveTriggerCount, 1u);
+
+    // The game can keep them.
+    CySlynBridge keeps(sys, CySlynBridgeConfig{.stopRumbleOnFocusLoss = false});
+    play();
+    keeps.onFocusChanged(false);
+    CHECK_EQ(pads.haptics(dualSense)->rumble.durationMs, 60000u);
+    CHECK_EQ(pads.haptics(xbox)->triggerRumble.durationMs, 60000u);
+}
+
 TEST_CASE(mouseAndTouch) {
     Fixture f;
     CySlynBridge bridge(f.sys);
@@ -143,6 +179,7 @@ TEST_CASE(bridgeDoesNotAllocate) {
 int main() {
     RUN_TEST(keyboardAndRepeats);
     RUN_TEST(focusLossReleasesEverything);
+    RUN_TEST(focusLossStopsRumble);
     RUN_TEST(mouseAndTouch);
     RUN_TEST(bridgeDoesNotAllocate);
     return cypylor_test::finish("CySlynBridgeRegression");

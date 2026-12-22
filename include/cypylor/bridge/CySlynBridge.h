@@ -32,6 +32,7 @@ struct CySlynBridgeConfig {
     DeviceId keyboard = kBuiltinKeyboard;
     DeviceId mouse = kBuiltinMouse;
     DeviceId touch = kBuiltinTouch;
+    bool stopRumbleOnFocusLoss = true; ///< focus loss stops the rumble of every device
 };
 
 enum class WindowInputType : std::uint8_t {

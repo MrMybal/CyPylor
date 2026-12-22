@@ -30,6 +30,13 @@ Corrections issues de l'audit du 22 décembre 2026.
   *Format* : `kBindingFormatVersion` reste à 1, les fichiers de la 0.4.0 se lisent comme avant ; la
   0.4.0 refuse un fichier qui utilise un des nouveaux noms ou un numéro, comme elle refusait celui
   qu'elle écrivait elle-même. Le format binaire ne change pas.
+* **A1 — la perte de focus arrête les vibrations** (`CySlynBridge`) : une vibration longue
+  continuait après Alt+Tab, et sans fin chez un hôte qui ne se met plus à jour en arrière-plan.
+  *Ajouts à l'API* : `InputSystem::stopRumble()` arrête tout de suite les moteurs du corps et des
+  gâchettes de tous les périphériques, et `CySlynBridgeConfig::stopRumbleOnFocusLoss` (dernier
+  membre, `true` par défaut) la fait appeler par `onFocusChanged(false)`. Les gâchettes
+  adaptatives et les lumières sont des réglages et restent en place ; le runtime OpenXR arrête
+  lui-même ses vibrations quand la session perd le focus.
 
 ## 0.4.0 — 2026-12-16
 

@@ -133,6 +133,9 @@ public:
     // --- haptics (routed to the player's last active gamepad / joystick) --------------------
     Status playRumble(PlayerIndex player, const RumbleRequest& request) noexcept;
     Status playTriggerRumble(PlayerIndex player, const TriggerRumbleRequest& request) noexcept;
+    /// Stops the body and trigger motors of every connected device, of every player, at once
+    /// (window focus loss, pause). Adaptive triggers and lights are settings: they stay.
+    void stopRumble() noexcept;
     Status setLightColor(PlayerIndex player, LedColor color) noexcept;
     Status setAdaptiveTriggers(PlayerIndex player, const AdaptiveTriggerEffect& left,
                                const AdaptiveTriggerEffect& right) noexcept;
