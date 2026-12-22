@@ -54,10 +54,34 @@ constexpr KeyName kKeyNames[] = {
     {KeyCode::F13, "F13"}, {KeyCode::F14, "F14"}, {KeyCode::F15, "F15"}, {KeyCode::F16, "F16"},
     {KeyCode::F17, "F17"}, {KeyCode::F18, "F18"}, {KeyCode::F19, "F19"}, {KeyCode::F20, "F20"},
     {KeyCode::F21, "F21"}, {KeyCode::F22, "F22"}, {KeyCode::F23, "F23"}, {KeyCode::F24, "F24"},
+    {KeyCode::Execute, "Execute"}, {KeyCode::Help, "Help"}, {KeyCode::Menu, "Menu"},
+    {KeyCode::Select, "Select"}, {KeyCode::Stop, "Stop"}, {KeyCode::Again, "Again"},
+    {KeyCode::Undo, "Undo"}, {KeyCode::Cut, "Cut"}, {KeyCode::Copy, "Copy"},
+    {KeyCode::Paste, "Paste"}, {KeyCode::Find, "Find"}, {KeyCode::Mute, "Mute"},
+    {KeyCode::VolumeUp, "VolumeUp"}, {KeyCode::VolumeDown, "VolumeDown"},
+    {KeyCode::KpComma, "KpComma"}, {KeyCode::KpEqualsAs400, "KpEqualsAs400"},
+    {KeyCode::International1, "International1"}, {KeyCode::International2, "International2"},
+    {KeyCode::International3, "International3"}, {KeyCode::International4, "International4"},
+    {KeyCode::International5, "International5"}, {KeyCode::International6, "International6"},
+    {KeyCode::International7, "International7"}, {KeyCode::International8, "International8"},
+    {KeyCode::International9, "International9"},
+    {KeyCode::Lang1, "Lang1"}, {KeyCode::Lang2, "Lang2"}, {KeyCode::Lang3, "Lang3"},
+    {KeyCode::Lang4, "Lang4"}, {KeyCode::Lang5, "Lang5"}, {KeyCode::Lang6, "Lang6"},
+    {KeyCode::Lang7, "Lang7"}, {KeyCode::Lang8, "Lang8"}, {KeyCode::Lang9, "Lang9"},
     {KeyCode::LeftCtrl, "LeftCtrl"}, {KeyCode::LeftShift, "LeftShift"},
     {KeyCode::LeftAlt, "LeftAlt"}, {KeyCode::LeftGui, "LeftGui"},
     {KeyCode::RightCtrl, "RightCtrl"}, {KeyCode::RightShift, "RightShift"},
     {KeyCode::RightAlt, "RightAlt"}, {KeyCode::RightGui, "RightGui"},
+    {KeyCode::Sleep, "Sleep"}, {KeyCode::Wake, "Wake"},
+    {KeyCode::MediaPlay, "MediaPlay"}, {KeyCode::MediaPause, "MediaPause"},
+    {KeyCode::MediaRecord, "MediaRecord"}, {KeyCode::MediaFastForward, "MediaFastForward"},
+    {KeyCode::MediaRewind, "MediaRewind"}, {KeyCode::MediaNextTrack, "MediaNextTrack"},
+    {KeyCode::MediaPreviousTrack, "MediaPreviousTrack"}, {KeyCode::MediaStop, "MediaStop"},
+    {KeyCode::MediaEject, "MediaEject"}, {KeyCode::MediaPlayPause, "MediaPlayPause"},
+    {KeyCode::MediaSelect, "MediaSelect"},
+    {KeyCode::AcSearch, "AcSearch"}, {KeyCode::AcHome, "AcHome"}, {KeyCode::AcBack, "AcBack"},
+    {KeyCode::AcForward, "AcForward"}, {KeyCode::AcStop, "AcStop"},
+    {KeyCode::AcRefresh, "AcRefresh"}, {KeyCode::AcBookmarks, "AcBookmarks"},
 };
 
 constexpr const char* kGamepadButtonNames[kGamepadButtonCount] = {
@@ -70,7 +94,7 @@ constexpr const char* kGamepadAxisNames[kGamepadAxisCount] = {
     "LeftX", "LeftY", "RightX", "RightY", "LeftTrigger", "RightTrigger",
 };
 constexpr const char* kMouseAxisNames[] = {"DeltaX", "DeltaY", "WheelX", "WheelY", "PositionX", "PositionY"};
-constexpr const char* kMouseButtonNames[] = {"", "Left", "Middle", "Right", "X1", "X2"};
+constexpr const char* kMouseButtonNames[kMaxMouseButtons + 1] = {"", "Left", "Middle", "Right", "X1", "X2", "6", "7", "8"};
 constexpr const char* kXrAxisNames[kXrAxisCount] = {"Trigger", "Squeeze", "ThumbstickX", "ThumbstickY", "TrackpadX", "TrackpadY"};
 constexpr const char* kXrButtonNames[kXrButtonCount] = {"Primary", "Secondary", "Menu", "System", "ThumbstickClick", "TrackpadClick", "TriggerTouch", "ThumbstickTouch"};
 // clang-format on
@@ -99,11 +123,11 @@ KeyCode keyCodeFromName(std::string_view name) noexcept {
 
 const char* mouseButtonName(MouseButton button) noexcept {
     const auto i = static_cast<std::uint8_t>(button);
-    return (i >= 1 && i <= 5) ? kMouseButtonNames[i] : "Unknown";
+    return (i >= 1 && i <= kMaxMouseButtons) ? kMouseButtonNames[i] : "Unknown";
 }
 
 bool mouseButtonFromName(std::string_view name, MouseButton& out) noexcept {
-    for (std::uint8_t i = 1; i <= 5; ++i) {
+    for (std::uint8_t i = 1; i <= kMaxMouseButtons; ++i) {
         if (equals(name, kMouseButtonNames[i])) {
             out = static_cast<MouseButton>(i);
             return true;

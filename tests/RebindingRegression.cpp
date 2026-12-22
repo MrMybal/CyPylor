@@ -349,6 +349,82 @@ TEST_CASE(codecs) {
     CHECK(binary.decode(blob, decoded).code() == StatusCode::ParseError);
 }
 
+namespace {
+Status decodeText(const std::string& doc, BindingProfile& out) {
+    return TextBindingCodec().decode(std::span(reinterpret_cast<const std::uint8_t*>(doc.data()), doc.size()), out);
+}
+} // namespace
+
+// Whatever the player can press can be saved and read again, with a name or without.
+TEST_CASE(everyKeyAndButtonSurvivesTheTextFile) {
+    BindingProfile profile("ABNT2");
+    for (std::uint16_t code = 1; code < kKeyCodeCount; ++code) {
+        profile.set({"Keys"_context, ActionId{code}, 0, InputSource::key(static_cast<KeyCode>(code))});
+    }
+    for (std::uint16_t button = 1; button <= kMaxMouseButtons; ++button) {
+        profile.set({"Mouse"_context, ActionId{button}, 0, InputSource::mouseButton(static_cast<MouseButton>(button))});
+    }
+    std::vector<std::uint8_t> blob;
+    CHECK(TextBindingCodec().encode(profile, blob).isOk());
+    BindingProfile decoded;
+    CHECK(TextBindingCodec().decode(blob, decoded).isOk());
+    CHECK_EQ(decoded.size(), profile.size());
+    CHECK(decoded == profile);
+    const std::string doc(blob.begin(), blob.end());
+    CHECK(doc.find("Unknown") == std::string::npos);
+
+    // The keys of Brazilian and Japanese keyboards and the media keys have names.
+    char text[96];
+    CHECK(formatInputSource(InputSource::key(static_cast<KeyCode>(135)), text) > 0);
+    CHECK(std::strcmp(text, "Key:International1") == 0);
+    CHECK(formatInputSource(InputSource::key(static_cast<KeyCode>(133)), text) > 0);
+    CHECK(std::strcmp(text, "Key:KpComma") == 0);
+    CHECK(formatInputSource(InputSource::key(static_cast<KeyCode>(271)), text) > 0);
+    CHECK(std::strcmp(text, "Key:MediaPlayPause") == 0);
+    CHECK(formatInputSource(InputSource::mouseButton(static_cast<MouseButton>(6)), text) > 0);
+    CHECK(std::strcmp(text, "Mouse:6") == 0);
+
+    // The others are written by number.
+    CHECK(formatInputSource(InputSource::key(static_cast<KeyCode>(300)), text) > 0);
+    CHECK(std::strcmp(text, "Key:#300") == 0);
+    InputSource s;
+    CHECK(parseInputSource("Key:#44", s) && s == InputSource::key(KeyCode::Space));
+    for (const char* bad : {"Key:#0", "Key:#512", "Key:#70000", "Key:#", "Key:#12x", "Key:#-1", "Key:Unknown", "Mouse:0", "Mouse:9"}) {
+        CHECK(!parseInputSource(bad, s));
+    }
+}
+
+// One damaged line costs that line, not the whole file.
+TEST_CASE(damagedLinesAreIgnored) {
+    const std::string doc = "cypylor-bindings 1\n"
+                            "profile Player One\n"
+                            "bind 0x1 0x1 0 Key:W\n"
+                            "bind 0x1 0x2 0 Key:Unknown\n" // what 0.4.0 wrote for a key without a name
+                            "bind 0xzz 0x3 0 Key:A\n"
+                            "bind 0x1 0x4 999 Key:A\n"
+                            "bind 0x1 0x5\n"
+                            "future keyword\n"
+                            "bind 0x1 0x6 1 Mouse:Left\n";
+    BindingProfile decoded;
+    const Status s = decodeText(doc, decoded);
+    CHECK(s.isOk());
+    CHECK(s.message()[0] != '\0'); // says that lines were ignored
+    CHECK(std::strcmp(decoded.name(), "Player One") == 0);
+    CHECK_EQ(decoded.size(), 2u);
+    const BindingOverride* w = decoded.find(ContextId{1}, ActionId{1}, 0);
+    const BindingOverride* left = decoded.find(ContextId{1}, ActionId{6}, 1);
+    CHECK(w && w->source == InputSource::key(KeyCode::W));
+    CHECK(left && left->source == InputSource::mouseButton(MouseButton::Left));
+
+    // A clean file has nothing to say; a file with no readable binding is still an error, and
+    // leaves the profile given by the caller alone.
+    BindingProfile clean;
+    CHECK(decodeText("cypylor-bindings 1\nprofile Empty\n", clean).message()[0] == '\0');
+    BindingProfile kept = decoded;
+    CHECK(decodeText("cypylor-bindings 1\nbind 0x1 0x2 0 Key:Unknown\n", kept).code() == StatusCode::ParseError);
+    CHECK(kept == decoded);
+}
+
 int main() {
     RUN_TEST(liveCaptureKeyboard);
     RUN_TEST(liveCaptureFilteredDevicesAndAxes);
@@ -357,5 +433,7 @@ int main() {
     RUN_TEST(profileLeavesLockedBindingsAlone);
     RUN_TEST(sourceTextRoundTrip);
     RUN_TEST(codecs);
+    RUN_TEST(everyKeyAndButtonSurvivesTheTextFile);
+    RUN_TEST(damagedLinesAreIgnored);
     return cypylor_test::finish("RebindingRegression");
 }

@@ -122,6 +122,9 @@ public:
 ///   cypylor-bindings 1
 ///   profile <name>
 ///   bind <context-hex> <action-hex> <slot> <source>
+/// `decode` ignores a line it cannot read and keeps the others: the status is then Ok with a
+/// message. A file without a header or without any readable binding is a ParseError, and `out`
+/// is left alone.
 class TextBindingCodec final : public IBindingCodec {
 public:
     [[nodiscard]] const char* name() const noexcept override { return "text"; }

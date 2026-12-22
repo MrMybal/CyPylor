@@ -73,6 +73,22 @@ enum class KeyCode : std::uint16_t {
     F13 = 104, F14 = 105, F15 = 106, F16 = 107, F17 = 108, F18 = 109,
     F19 = 110, F20 = 111, F21 = 112, F22 = 113, F23 = 114, F24 = 115,
 
+    Execute = 116, Help = 117, Menu = 118, Select = 119, Stop = 120, Again = 121, Undo = 122,
+    Cut = 123, Copy = 124, Paste = 125, Find = 126,
+    Mute = 127, VolumeUp = 128, VolumeDown = 129,
+
+    KpComma = 133, ///< Brazilian (ABNT2) keypad "."
+    KpEqualsAs400 = 134,
+    International1 = 135, ///< Brazilian "/ ?", Japanese "\ _" (Ro)
+    International2 = 136, ///< Japanese Katakana / Hiragana
+    International3 = 137, ///< Japanese Yen
+    International4 = 138, ///< Japanese Henkan
+    International5 = 139, ///< Japanese Muhenkan
+    International6 = 140, International7 = 141, International8 = 142, International9 = 143,
+    Lang1 = 144, ///< Korean Hangul / English
+    Lang2 = 145, ///< Korean Hanja
+    Lang3 = 146, Lang4 = 147, Lang5 = 148, Lang6 = 149, Lang7 = 150, Lang8 = 151, Lang9 = 152,
+
     LeftCtrl = 224,
     LeftShift = 225,
     LeftAlt = 226,
@@ -81,12 +97,21 @@ enum class KeyCode : std::uint16_t {
     RightShift = 229,
     RightAlt = 230,
     RightGui = 231,
+
+    // Consumer keys (HID page 0x0C), at the values SDL3 gives them.
+    Sleep = 258, Wake = 259,
+    MediaPlay = 262, MediaPause = 263, MediaRecord = 264, MediaFastForward = 265,
+    MediaRewind = 266, MediaNextTrack = 267, MediaPreviousTrack = 268, MediaStop = 269,
+    MediaEject = 270, MediaPlayPause = 271, MediaSelect = 272,
+    AcSearch = 280, AcHome = 281, AcBack = 282, AcForward = 283, AcStop = 284, AcRefresh = 285,
+    AcBookmarks = 286,
 };
 
 /// Same bound as `SDL_SCANCODE_COUNT`: every valid KeyCode is < kKeyCodeCount.
 inline constexpr std::uint16_t kKeyCodeCount = 512;
 
-/// Stable, layout-independent name ("Space", "W", "LeftShift", "F12"...). "Unknown" if unnamed.
+/// Stable, layout-independent name ("Space", "W", "LeftShift", "F12"...). "Unknown" if unnamed:
+/// `formatInputSource` then writes the number ("Key:#300").
 const char* keyCodeName(KeyCode key) noexcept;
 
 /// Reverse lookup of keyCodeName (case sensitive). Returns KeyCode::Unknown when not found.

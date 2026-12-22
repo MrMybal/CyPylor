@@ -126,7 +126,8 @@ ValueType naturalValueType(InputSource source) noexcept;
 /// Device kind a source reads from.
 DeviceKind sourceDeviceKind(InputSource source) noexcept;
 
-/// Stable text form: "Key:Space", "Mouse:Left", "MouseAxis:DeltaX", "MouseDelta", "MouseWheel",
+/// Stable text form: "Key:Space" ("Key:#300" for a key without a name; the number is accepted for
+/// every key), "Mouse:Left", "MouseAxis:DeltaX", "MouseDelta", "MouseWheel",
 /// "Gamepad:South", "GamepadAxis:LeftX[+|-]", "GamepadStick:Left", "GamepadSensor:Gyro",
 /// "GamepadTouchpad:0", "JoyAxis:3[+|-]", "JoyButton:17", "JoyHat:0:Up+Right", "Gesture:Pinch",
 /// "TouchPosition", "XrAxis:Right:Trigger", "XrStick:Left", "XrButton:Right:Primary",

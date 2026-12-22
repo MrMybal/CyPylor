@@ -18,6 +18,16 @@ Corrections from the audit of 2026-12-22.
   conflicts any more, and `firstConflict` receives the locked binding when there is one.
   `BindingProfile::applyTo` skips the bindings marked `.rebindable(false)`, which a file edited by
   hand could move.
+* **B3 — one unnamed key no longer loses the whole text file** (`TextBindingCodec`): a key without
+  a name was written `Key:Unknown`, which the decoder refused together with every other line. Such
+  a key is now written by number (`Key:#300`), and a line that cannot be read is ignored: `decode`
+  returns Ok with the message "unreadable lines ignored", or `ParseError` when no binding is
+  readable. Files of 0.4.0 lose only their `Key:Unknown` lines.
+  *API additions*: 54 `KeyCode` names (Brazilian, Japanese and Korean keys, media and browser
+  keys, `Help`, `Copy`...), and mouse buttons 6 to 8 are named "6", "7", "8".
+  *Format*: `kBindingFormatVersion` stays 1, files of 0.4.0 are read as before; 0.4.0 refuses a file
+  that uses one of the new names or a number, as it refused the one it wrote itself. The binary
+  codec is unchanged.
 
 ## 0.4.0 — 2026-12-16
 

@@ -163,9 +163,15 @@ std::size_t formatInputSource(InputSource s, std::span<char> out) noexcept {
     const unsigned hand = s.code >> 8;
     const unsigned low = s.code & 0xFFu;
     switch (s.kind) {
-    case SourceKind::Key:
-        std::snprintf(buf, sizeof(buf), "Key:%s", keyCodeName(static_cast<KeyCode>(s.code)));
+    case SourceKind::Key: {
+        const char* name = keyCodeName(static_cast<KeyCode>(s.code));
+        if (keyCodeFromName(name) == KeyCode::Unknown) {
+            std::snprintf(buf, sizeof(buf), "Key:#%u", static_cast<unsigned>(s.code)); // no name
+        } else {
+            std::snprintf(buf, sizeof(buf), "Key:%s", name);
+        }
         break;
+    }
     case SourceKind::MouseButton:
         std::snprintf(buf, sizeof(buf), "Mouse:%s", mouseButtonName(static_cast<MouseButton>(s.code)));
         break;
@@ -265,7 +271,14 @@ bool parseInputSource(std::string_view text, InputSource& out) noexcept {
     }
 
     if (head == "Key") {
-        const KeyCode k = keyCodeFromName(a);
+        KeyCode k = keyCodeFromName(a);
+        if (a.front() == '#') {
+            unsigned code = 0;
+            if (!parseUInt(a.substr(1), code) || code >= kKeyCodeCount) {
+                return false;
+            }
+            k = static_cast<KeyCode>(code);
+        }
         if (k == KeyCode::Unknown) {
             return false;
         }

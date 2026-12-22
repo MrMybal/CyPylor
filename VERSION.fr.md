@@ -19,6 +19,17 @@ Corrections issues de l'audit du 22 décembre 2026.
   sont maintenant vérifiés d'abord. Il n'y a plus de limite de 32 conflits, et `firstConflict`
   reçoit la touche verrouillée quand il y en a une. `BindingProfile::applyTo` saute les touches
   marquées `.rebindable(false)`, qu'un fichier modifié à la main pouvait déplacer.
+* **B3 — une touche sans nom ne fait plus perdre tout le fichier texte** (`TextBindingCodec`) : une
+  touche sans nom était écrite `Key:Unknown`, que la lecture refusait avec toutes les autres
+  lignes. Elle est maintenant écrite par son numéro (`Key:#300`), et une ligne illisible est
+  ignorée : `decode` rend Ok avec le message « unreadable lines ignored », ou `ParseError` quand
+  aucune touche n'est lisible. Les fichiers de la 0.4.0 ne perdent que leurs lignes `Key:Unknown`.
+  *Ajouts à l'API* : 54 noms de `KeyCode` (touches brésiliennes, japonaises et coréennes, touches
+  multimédias et de navigateur, `Help`, `Copy`...), et les boutons de souris 6 à 8 s'appellent
+  « 6 », « 7 », « 8 ».
+  *Format* : `kBindingFormatVersion` reste à 1, les fichiers de la 0.4.0 se lisent comme avant ; la
+  0.4.0 refuse un fichier qui utilise un des nouveaux noms ou un numéro, comme elle refusait celui
+  qu'elle écrivait elle-même. Le format binaire ne change pas.
 
 ## 0.4.0 — 2026-12-16
 

@@ -62,6 +62,10 @@ bind 0xb274cc90a8ace101 0xe93a3eaf86201ae7 0 Key:F
 bind 0xb274cc90a8ace101 0x625ad019db843f94 0 GamepadAxis:RightTrigger+
 ```
 
+A key without a name is written by number (`Key:#300`). `decode` ignores a line it cannot read and
+keeps the others: the status is then Ok with a message. Without a header, or without any readable
+binding, it returns `ParseError` and leaves the profile alone.
+
 Binary format: `"CYPB"`, u16 version, name, u32 count, entries (u64 context, u64 action, u8 slot,
 u8 kind, u8 component, u16 code), CRC-32. Corruption → `ChecksumMismatch`; future versions →
 `VersionMismatch`.

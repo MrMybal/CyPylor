@@ -139,6 +139,7 @@ Status TextBindingCodec::decode(std::span<const std::uint8_t> data, BindingProfi
     std::string_view text(reinterpret_cast<const char*>(data.data()), data.size());
     BindingProfile result;
     bool headerSeen = false;
+    std::size_t ignored = 0; // a line that cannot be read costs that line, not the others
     while (!text.empty()) {
         const auto nl = text.find('\n');
         std::string_view line = trim(text.substr(0, nl));
@@ -166,26 +167,32 @@ Status TextBindingCodec::decode(std::span<const std::uint8_t> data, BindingProfi
             std::uint64_t act = 0;
             unsigned slot = 0;
             if (!parseHex64(token(rest), ctx) || !parseHex64(token(rest), act)) {
-                return Status{StatusCode::ParseError, "invalid context/action id"};
+                ++ignored;
+                continue;
             }
             const std::string_view slotText = token(rest);
             const auto res = std::from_chars(slotText.data(), slotText.data() + slotText.size(), slot);
-            if (res.ec != std::errc{} || slot > 255) {
-                return Status{StatusCode::ParseError, "invalid slot"};
-            }
             InputSource source;
-            if (!parseInputSource(trim(rest), source)) {
-                return Status{StatusCode::ParseError, "invalid input source"};
+            if (res.ec != std::errc{} || slot > 255 || !parseInputSource(trim(rest), source)) {
+                ++ignored;
+                continue;
             }
             result.set(BindingOverride{ContextId{ctx}, ActionId{act}, static_cast<std::uint8_t>(slot), source});
         } else {
-            return Status{StatusCode::ParseError, "unknown keyword"};
+            ++ignored;
         }
     }
     if (!headerSeen) {
         return Status{StatusCode::ParseError, "empty bindings document"};
     }
+    if (ignored > 0 && result.size() == 0) {
+        return Status{StatusCode::ParseError, "no readable binding"};
+    }
     out = std::move(result);
+    if (ignored > 0) {
+        CYPYLOR_LOG(Warning, "CyPylor::Bindings", "Unreadable lines ignored in a bindings file");
+        return Status{StatusCode::Ok, "unreadable lines ignored"};
+    }
     return Status::ok();
 }
 
