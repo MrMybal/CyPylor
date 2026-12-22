@@ -509,6 +509,74 @@ TEST_CASE(actionLevelTriggersAndRuntimeEdits) {
     CHECK(sys.wasCompleted("Charge"_action));
 }
 
+// Released, Tap and HoldAndRelease trigger on the frame the source is let go. On an action whose
+// bindings have no trigger of their own, they must behave exactly as on the binding.
+TEST_CASE(releaseTriggersOnTheAction) {
+    const Trigger triggers[] = {Trigger::released(),         Trigger::tap(0.2f),
+                                Trigger::holdAndRelease(0.1f), Trigger::doubleTap(0.2f, 0.3f),
+                                Trigger::down(),             Trigger::pressed(),
+                                Trigger::hold(0.1f),         Trigger::pulse(0.05f)};
+    for (const Trigger& t : triggers) {
+        InputSystem sys;
+        sys.registerAction(InputActionDesc::make("OnBinding", ValueType::Bool));
+        sys.registerAction(InputActionDesc::make("OnAction", ValueType::Bool).trigger(t));
+        MappingContext ctx("Ctx");
+        ctx.map("OnBinding"_action, InputSource::key(KeyCode::E)).trigger(t);
+        ctx.map("OnAction"_action, InputSource::key(KeyCode::E));
+        sys.addMappingContext(ctx, 0);
+        int fired = 0;
+        bool same = true;
+        const auto step = [&] {
+            sys.update(kDt);
+            const ActionState& b = sys.actionState("OnBinding"_action);
+            const ActionState& a = sys.actionState("OnAction"_action);
+            same = same && a.events == b.events && a.phase == b.phase && a.value == b.value;
+            fired += a.triggered() ? 1 : 0;
+        };
+        for (const int held : {4, 12, 30, 4, 4}) {
+            sys.pushKey(KeyCode::E, true);
+            for (int i = 0; i < held; ++i) {
+                step();
+            }
+            sys.pushKey(KeyCode::E, false);
+            for (int i = 0; i < 6; ++i) {
+                step();
+            }
+        }
+        CHECK(same);
+        CHECK(fired > 0);
+        if (!same || fired == 0) {
+            std::printf("    %s on the action: %d triggered frames\n", triggerTypeName(t.type), fired);
+        }
+    }
+
+    // One binding with its own trigger does not silence the others: each one filters its own source.
+    InputSystem sys;
+    sys.registerAction(InputActionDesc::make("Shift", ValueType::Bool));
+    sys.registerAction(InputActionDesc::make("Dodge", ValueType::Bool).trigger(Trigger::tap(0.2f)));
+    MappingContext ctx("Ctx");
+    ctx.map("Shift"_action, InputSource::key(KeyCode::LeftShift));
+    ctx.map("Dodge"_action, InputSource::key(KeyCode::Space));
+    ctx.map("Dodge"_action, InputSource::key(KeyCode::Q)).trigger(Trigger::chord("Shift"_action));
+    ctx.map("Dodge"_action, InputSource::key(KeyCode::R)).trigger(Trigger::pressed());
+    sys.addMappingContext(ctx, 0);
+    tapKey(sys, KeyCode::Space, 4);
+    CHECK(sys.isTriggered("Dodge"_action));
+    frames(sys, 2);
+    // The chord is part of the binding: Q alone is refused, Shift + Q is a tap.
+    tapKey(sys, KeyCode::Q, 4);
+    CHECK(!sys.isTriggered("Dodge"_action));
+    frames(sys, 2);
+    sys.pushKey(KeyCode::LeftShift, true);
+    tapKey(sys, KeyCode::Q, 4);
+    CHECK(sys.isTriggered("Dodge"_action));
+    sys.pushKey(KeyCode::LeftShift, false);
+    frames(sys, 2);
+    // Both levels must agree on the same frame: Pressed on the binding and Tap on the action never do.
+    tapKey(sys, KeyCode::R, 4);
+    CHECK(!sys.isTriggered("Dodge"_action));
+}
+
 TEST_CASE(mouseAndStickSources) {
     InputSystem sys;
     sys.registerAction(InputActionDesc::make("Look", ValueType::Axis2D));
@@ -724,6 +792,7 @@ int main() {
     RUN_TEST(chordsAndBlockers);
     RUN_TEST(combos);
     RUN_TEST(actionLevelTriggersAndRuntimeEdits);
+    RUN_TEST(releaseTriggersOnTheAction);
     RUN_TEST(mouseAndStickSources);
     RUN_TEST(zeroAllocationInUpdate);
     RUN_TEST(otherContextLeavesHeldKeysAlone);

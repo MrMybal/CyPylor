@@ -1,5 +1,19 @@
 # CyPylor — Versions
 
+## Non publié
+
+Corrections issues de l'audit du 22 décembre 2026.
+
+* **B1 — déclencheurs posés sur une action** (`InputSystem`) : `Released`, `Tap` et
+  `HoldAndRelease` posés sur une action (`InputActionDesc::trigger`) ne se déclenchaient jamais,
+  car le résultat des touches, `None` à l'image du relâchement, les plafonnait. Les déclencheurs
+  de l'action décident maintenant seuls quand aucune touche de l'action n'a de déclencheur. Quand
+  l'une en a, les deux niveaux doivent toujours être d'accord à la même image, et une touche sans
+  déclencheur explicite laisse passer l'image de son relâchement.
+  *Résultat modifié* : `DoubleTap` posé sur une action reste `Ongoing` entre les deux appuis au
+  lieu d'émettre `Canceled`, et un `Combo` posé sur une action qui a aussi des touches simples ne
+  demande plus que l'une d'elles soit maintenue.
+
 ## 0.4.0 — 2026-12-16
 
 Version mineure : trois événements d'entrée qui se perdaient arrivent désormais (corrections

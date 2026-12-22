@@ -1,5 +1,18 @@
 # CyPylor — Versions
 
+## Unreleased
+
+Corrections from the audit of 2026-12-22.
+
+* **B1 — triggers on an action** (`InputSystem`): `Released`, `Tap` and `HoldAndRelease` put on an
+  action (`InputActionDesc::trigger`) never fired, because the result of the bindings, `None` on
+  the frame of the release, capped them. The triggers of the action now decide alone when no
+  binding of the action has a trigger. When one has, both levels must still agree on the same
+  frame, and a binding without explicit trigger lets the frame of its release through.
+  *Result change*: `DoubleTap` on an action stays `Ongoing` between the two taps instead of firing
+  `Canceled`, and a `Combo` on an action that also has plain bindings no longer needs one of
+  them to be held.
+
 ## 0.4.0 — 2026-12-16
 
 Minor release: three input events that were lost now arrive (fixes made in Cyngine's copy,

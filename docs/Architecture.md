@@ -68,7 +68,11 @@ polling performs 0 SDL allocation as well.
   action has `consumeInput = true` blocks the same source for lower contexts.
 * **Triggers**: no explicit trigger ⇒ implicit "any actuation". Triggered iff one explicit
   trigger is Triggered **and** all implicit triggers (Chord) are Triggered **and** no blocker
-  (ChordBlocker) is Triggered. Action-level triggers can only lower the binding result.
+  (ChordBlocker) is Triggered.
+* **Triggers of the action** run on the accumulated value and decide alone when no binding of the
+  action has a trigger. As soon as one has, both levels must agree on the same frame: each binding
+  filters its own source, and one without explicit trigger lets the frame of its release through
+  (`Released`, `Tap` and `HoldAndRelease` trigger there).
 * **Phases** follow the Unreal Enhanced Input transition table (Started / Ongoing / Triggered /
   Completed / Canceled), exposed both as a bitmask of the frame (`events`) and a dominant phase.
 * The reported value is zero when the trigger state is None.

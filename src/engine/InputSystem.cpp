@@ -39,6 +39,7 @@ struct BindingInstance {
     std::uint32_t index = 0;
     std::uint16_t actionSlot = 0;
     bool blocked = false;
+    bool wasActive = false; ///< the value was not zero on the previous frame
     std::array<ModifierState, kMaxBindingModifiers> mods{};
     std::array<TriggerRuntime, kMaxBindingTriggers> trig{};
 };
@@ -109,6 +110,15 @@ void accumulate(InputValue& acc, const InputValue& v, Accumulation mode) noexcep
     if (cyskalyr::abs(v.z) > cyskalyr::abs(acc.z)) {
         acc.z = v.z;
     }
+}
+
+bool hasExplicitTrigger(const InputBinding& b) noexcept {
+    for (std::uint8_t i = 0; i < b.triggerCount; ++i) {
+        if (triggerKind(b.triggers[i].type) == TriggerKind::Explicit) {
+            return true;
+        }
+    }
+    return false;
 }
 
 float halfAxis(float v, std::uint8_t component) noexcept {
@@ -1072,14 +1082,14 @@ void InputSystem::Impl::evaluatePlayer(PlayerIndex index, float dt) noexcept {
         ActionRuntime& rt = p.actions[slot];
         InputValue acc = InputValue::zero(desc.valueType);
         TriggerState mapping = TriggerState::None;
-        bool anyBinding = false;
+        TriggerState gate = TriggerState::None; // what the bindings let the action's triggers do
+        bool bindingTriggers = false;
 
         for (std::uint32_t i = p.rangeBegin[slot]; i < p.rangeEnd[slot]; ++i) {
             BindingInstance& inst = p.bindings[i];
             if (inst.blocked) {
                 continue;
             }
-            anyBinding = true;
             const InputBinding& b = inst.context->bindings()[inst.index];
             InputValue raw = InputValue::zero(naturalValueType(b.source));
             if (!suppress && !(mutedSource.valid() && mutedSource == b.source)) {
@@ -1093,6 +1103,17 @@ void InputSystem::Impl::evaluatePlayer(PlayerIndex index, float dt) noexcept {
             if (st > mapping) {
                 mapping = st;
             }
+            // A binding with an explicit trigger passes its own result on. One without only reads
+            // its source, and the frame it is let go still belongs to it: Released, Tap and
+            // HoldAndRelease on the action trigger on that very frame.
+            TriggerState pass = st;
+            if (pass == TriggerState::None && inst.wasActive && !hasExplicitTrigger(b)) {
+                pass = evaluateTriggerSet(b.triggers.data(), inst.trig.data(), b.triggerCount,
+                                          InputValue::fromBool(true), 0.0f, this);
+            }
+            gate = std::max(gate, pass);
+            bindingTriggers |= b.triggerCount > 0;
+            inst.wasActive = v.asBool();
             accumulate(acc, v, desc.accumulation);
         }
 
@@ -1103,7 +1124,8 @@ void InputSystem::Impl::evaluatePlayer(PlayerIndex index, float dt) noexcept {
         if (desc.triggerCount > 0) {
             const TriggerState actionLevel =
                 evaluateTriggerSet(desc.triggers.data(), rt.trig.data(), desc.triggerCount, acc, dt, this);
-            final = anyBinding ? std::min(mapping, actionLevel) : actionLevel;
+            // The bindings filter the action's triggers only when one of them has triggers.
+            final = bindingTriggers ? std::min(gate, actionLevel) : actionLevel;
         }
 
         advanceActionState(rt.state, final, dt);
