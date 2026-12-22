@@ -1258,10 +1258,10 @@ void InputSystem::Impl::evaluatePlayer(PlayerIndex index, float dt) noexcept {
         bool bindingTriggers = false;
         // A source let go and pressed again since the last update() is one more press. The triggers
         // see the instant between the two presses first ("between"), then the end of the frame.
-        InputValue betweenAcc = acc;
+        InputValue betweenAcc;
         TriggerState betweenMapping = TriggerState::None;
         TriggerState betweenGate = TriggerState::None;
-        bool pressedAgain = false;
+        bool pressedAgain = false; // the three above are only filled from there on
         bool firstPressToo = false; // both presses are in this frame
 
         for (std::uint32_t i = p.rangeBegin[slot]; i < p.rangeEnd[slot]; ++i) {
@@ -1290,6 +1290,12 @@ void InputSystem::Impl::evaluatePlayer(PlayerIndex index, float dt) noexcept {
             };
             const bool again = raw.asBool() && pressesThisFrame(p, b.source) > (inst.wasActive ? 0u : 1u);
             if (again) {
+                if (!pressedAgain) {
+                    betweenAcc = acc; // the bindings before this one
+                    betweenMapping = mapping;
+                    betweenGate = gate;
+                    pressedAgain = true;
+                }
                 if (!inst.wasActive) {
                     (void)instant(v);
                     firstPressToo = true;
@@ -1297,13 +1303,12 @@ void InputSystem::Impl::evaluatePlayer(PlayerIndex index, float dt) noexcept {
                 const TriggerState between = instant(InputValue::zero(desc.valueType));
                 betweenMapping = std::max(betweenMapping, between);
                 betweenGate = std::max(betweenGate, passed(between, true));
-                pressedAgain = true;
             }
             const TriggerState st = evaluateTriggerSet(b.triggers.data(), inst.trig.data(), b.triggerCount, v, dt, this);
             const TriggerState pass = passed(st, inst.wasActive);
             mapping = std::max(mapping, st);
             gate = std::max(gate, pass);
-            if (!again) {
+            if (pressedAgain && !again) {
                 betweenMapping = std::max(betweenMapping, st);
                 betweenGate = std::max(betweenGate, pass);
                 accumulate(betweenAcc, v, desc.accumulation);
@@ -1316,7 +1321,7 @@ void InputSystem::Impl::evaluatePlayer(PlayerIndex index, float dt) noexcept {
         for (std::uint8_t k = 0; k < desc.modifierCount; ++k) {
             acc = applyModifier(desc.modifiers[k], rt.mods[k], acc, dt);
         }
-        TriggerState between = betweenMapping;
+        TriggerState between = betweenMapping; // meaningful when pressedAgain
         if (pressedAgain && desc.triggerCount > 0) {
             const auto instant = [&](const InputValue& value) {
                 return evaluateTriggerSet(desc.triggers.data(), rt.trig.data(), desc.triggerCount, value, 0.0f, &instantLookup);
