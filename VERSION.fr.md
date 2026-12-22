@@ -13,6 +13,12 @@ Corrections issues de l'audit du 22 décembre 2026.
   *Résultat modifié* : `DoubleTap` posé sur une action reste `Ongoing` entre les deux appuis au
   lieu d'émettre `Canceled`, et un `Combo` posé sur une action qui a aussi des touches simples ne
   demande plus que l'une d'elles soit maintenue.
+* **B2 — un changement de touche refusé ne change rien** (`Rebinder::rebind`) : avec `Swap` ou
+  `UnbindOther`, une touche verrouillée rencontrée après d'autres conflits rendait `Conflict`
+  alors que ceux-ci étaient déjà modifiés, dans les contextes et dans le profil. Tous les conflits
+  sont maintenant vérifiés d'abord. Il n'y a plus de limite de 32 conflits, et `firstConflict`
+  reçoit la touche verrouillée quand il y en a une. `BindingProfile::applyTo` saute les touches
+  marquées `.rebindable(false)`, qu'un fichier modifié à la main pouvait déplacer.
 
 ## 0.4.0 — 2026-12-16
 

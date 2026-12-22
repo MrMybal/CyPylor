@@ -77,7 +77,8 @@ public:
     [[nodiscard]] std::span<const BindingOverride> overrides() const noexcept { return overrides_; }
     [[nodiscard]] std::size_t size() const noexcept { return overrides_.size(); }
 
-    /// Applies matching overrides to `context`. Returns how many bindings changed.
+    /// Applies matching overrides to `context`. Returns how many bindings changed. Bindings marked
+    /// `.rebindable(false)` keep their source.
     std::size_t applyTo(MappingContext& context) const noexcept;
 
     friend bool operator==(const BindingProfile& a, const BindingProfile& b) noexcept;
@@ -97,7 +98,9 @@ public:
                                      std::span<BindingConflict> out) noexcept;
 
     /// Rebinds (action, slot) of `target` to `source`, resolving conflicts against `scope`
-    /// (which may include `target`). Records the change(s) in `profile` when provided.
+    /// (which may include `target`). Records the change(s) in `profile` when provided. All or
+    /// nothing: on error neither the contexts nor the profile change. `firstConflict` receives
+    /// the first conflict, or the locked binding when one refuses to be displaced.
     static Status rebind(MappingContext& target, ActionId action, std::uint8_t slot,
                          InputSource source, ConflictPolicy policy,
                          std::span<MappingContext* const> scope, BindingProfile* profile = nullptr,

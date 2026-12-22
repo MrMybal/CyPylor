@@ -54,7 +54,10 @@ std::size_t BindingProfile::applyTo(MappingContext& context) const noexcept {
             continue;
         }
         const int index = context.findBinding(o.action, o.slot);
-        if (index >= 0 && context.setSource(static_cast<std::size_t>(index), o.source)) {
+        if (index < 0 || !context.binding(static_cast<std::size_t>(index))->rebindable) {
+            continue; // a locked binding keeps its default, whatever the file says
+        }
+        if (context.setSource(static_cast<std::size_t>(index), o.source)) {
             ++changed;
         }
     }
@@ -64,6 +67,14 @@ std::size_t BindingProfile::applyTo(MappingContext& context) const noexcept {
 bool operator==(const BindingProfile& a, const BindingProfile& b) noexcept {
     return a.name_ == b.name_ && a.overrides_ == b.overrides_;
 }
+
+namespace {
+
+bool inConflict(const InputBinding& b, InputSource source, ActionId ignoreAction, std::uint8_t ignoreSlot) noexcept {
+    return b.source == source && !(b.action == ignoreAction && b.slot == ignoreSlot);
+}
+
+} // namespace
 
 std::size_t Rebinder::findConflicts(std::span<const MappingContext* const> contexts,
                                     InputSource source, ActionId ignoreAction,
@@ -80,10 +91,7 @@ std::size_t Rebinder::findConflicts(std::span<const MappingContext* const> conte
         const auto bindings = ctx->bindings();
         for (std::size_t i = 0; i < bindings.size(); ++i) {
             const InputBinding& b = bindings[i];
-            if (!(b.source == source)) {
-                continue;
-            }
-            if (b.action == ignoreAction && b.slot == ignoreSlot) {
+            if (!inConflict(b, source, ignoreAction, ignoreSlot)) {
                 continue;
             }
             if (found < out.size()) {
@@ -113,35 +121,47 @@ Status Rebinder::rebind(MappingContext& target, ActionId action, std::uint8_t sl
         return Status::ok();
     }
 
-    constexpr std::size_t kMaxConflicts = 32;
-    BindingConflict conflicts[kMaxConflicts];
-    std::vector<const MappingContext*> constScope(scope.begin(), scope.end());
-    const std::size_t total = findConflicts(constScope, source, action, slot, conflicts);
-    const std::size_t listed = total < kMaxConflicts ? total : kMaxConflicts;
-    if (total > 0 && firstConflict) {
-        *firstConflict = conflicts[0];
+    // Every conflict is looked at before anything changes: a refused rebind leaves the contexts
+    // and the profile as they were.
+    const bool displaces = policy == ConflictPolicy::Swap || policy == ConflictPolicy::UnbindOther;
+    bool conflict = false;
+    for (const MappingContext* ctx : scope) {
+        if (!ctx || !source.valid()) {
+            continue;
+        }
+        const auto bindings = ctx->bindings();
+        for (std::size_t i = 0; i < bindings.size(); ++i) {
+            const InputBinding& other = bindings[i];
+            if (!inConflict(other, source, action, slot)) {
+                continue;
+            }
+            const bool locked = displaces && !other.rebindable;
+            if (firstConflict && (!conflict || locked)) {
+                *firstConflict = BindingConflict{ctx->id(), other.action, static_cast<std::uint32_t>(i), other.slot};
+            }
+            conflict = true;
+            if (locked) {
+                return Status{StatusCode::Conflict, "conflicting binding is locked"};
+            }
+        }
     }
 
-    if (total > 0 && policy == ConflictPolicy::Reject) {
+    if (conflict && policy == ConflictPolicy::Reject) {
         CYPYLOR_LOG(Warning, "CyPylor::Rebinding", "Binding conflict rejected");
         return Status{StatusCode::Conflict, "source already bound to another action"};
     }
-    if (total > 0 && (policy == ConflictPolicy::Swap || policy == ConflictPolicy::UnbindOther)) {
-        for (std::size_t c = 0; c < listed; ++c) {
-            for (MappingContext* ctx : scope) {
-                if (!ctx || !(ctx->id() == conflicts[c].context)) {
+    if (conflict && displaces) {
+        const InputSource replacement = policy == ConflictPolicy::Swap ? oldSource : InputSource{};
+        for (MappingContext* ctx : scope) {
+            for (std::size_t i = 0; ctx && i < ctx->size(); ++i) {
+                const InputBinding other = *ctx->binding(i);
+                if (!inConflict(other, source, action, slot)) {
                     continue;
                 }
-                const InputBinding* other = ctx->binding(conflicts[c].bindingIndex);
-                if (!other || !other->rebindable) {
-                    return Status{StatusCode::Conflict, "conflicting binding is locked"};
-                }
-                const InputSource replacement = policy == ConflictPolicy::Swap ? oldSource : InputSource{};
-                ctx->setSource(conflicts[c].bindingIndex, replacement);
+                ctx->setSource(i, replacement);
                 if (profile) {
-                    profile->set(BindingOverride{ctx->id(), conflicts[c].action, conflicts[c].slot, replacement});
+                    profile->set(BindingOverride{ctx->id(), other.action, other.slot, replacement});
                 }
-                break;
             }
         }
     }

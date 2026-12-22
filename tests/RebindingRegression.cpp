@@ -202,6 +202,72 @@ TEST_CASE(conflictsAndPolicies) {
     CHECK(!profile.remove("Menu"_context, "Accept"_action, 0));
 }
 
+// A refused rebind changes nothing, neither in the contexts nor in the profile.
+TEST_CASE(refusedRebindChangesNothing) {
+    for (const ConflictPolicy policy : {ConflictPolicy::Swap, ConflictPolicy::UnbindOther}) {
+        MappingContext game("Game");
+        MappingContext menu("Menu");
+        game.map("Jump"_action, InputSource::key(KeyCode::Space));
+        game.map("Use"_action, InputSource::key(KeyCode::E));
+        menu.map("Confirm"_action, InputSource::key(KeyCode::E)).rebindable(false);
+        MappingContext* scope[] = {&game, nullptr, &menu};
+        BindingProfile profile("Player");
+        BindingConflict first;
+        const std::uint32_t revision = game.revision();
+        const Status s = Rebinder::rebind(game, "Jump"_action, 0, InputSource::key(KeyCode::E), policy, scope,
+                                          &profile, &first);
+        CHECK(s.code() == StatusCode::Conflict);
+        CHECK(game.binding(0)->source == InputSource::key(KeyCode::Space));
+        CHECK(game.binding(1)->source == InputSource::key(KeyCode::E));
+        CHECK(menu.binding(0)->source == InputSource::key(KeyCode::E));
+        CHECK_EQ(game.revision(), revision);
+        CHECK_EQ(profile.size(), 0u);
+        // The conflict reported is the one that refused.
+        CHECK(first.context == "Menu"_context && first.action == "Confirm"_action);
+    }
+
+    // No limit on the number of conflicts: every one is resolved, or the locked one is found.
+    for (const bool locked : {false, true}) {
+        MappingContext many("Many");
+        many.map("Jump"_action, InputSource::key(KeyCode::Space));
+        for (int i = 0; i < 40; ++i) {
+            const std::string name = "Other" + std::to_string(i);
+            many.map(makeActionId(name), InputSource::key(KeyCode::E)).rebindable(!locked || i != 39);
+        }
+        MappingContext* scope[] = {&many};
+        const MappingContext* constScope[] = {&many};
+        BindingProfile profile("Player");
+        const Status s = Rebinder::rebind(many, "Jump"_action, 0, InputSource::key(KeyCode::E),
+                                          ConflictPolicy::UnbindOther, scope, &profile);
+        CHECK(s.code() == (locked ? StatusCode::Conflict : StatusCode::Ok));
+        CHECK_EQ(Rebinder::findConflicts(constScope, InputSource::key(KeyCode::E), "Jump"_action, 0, {}),
+                 locked ? 40u : 0u);
+        CHECK_EQ(profile.size(), locked ? 0u : 41u);
+    }
+
+    // The same context given twice in the scope is one context.
+    MappingContext twice("Twice");
+    twice.map("Jump"_action, InputSource::key(KeyCode::Space));
+    twice.map("Use"_action, InputSource::key(KeyCode::E));
+    MappingContext* scope[] = {&twice, &twice};
+    CHECK(Rebinder::rebind(twice, "Jump"_action, 0, InputSource::key(KeyCode::E), ConflictPolicy::Swap, scope).isOk());
+    CHECK(twice.binding(0)->source == InputSource::key(KeyCode::E));
+    CHECK(twice.binding(1)->source == InputSource::key(KeyCode::Space));
+}
+
+// A profile edited by hand cannot move a locked binding.
+TEST_CASE(profileLeavesLockedBindingsAlone) {
+    MappingContext menu("Menu");
+    menu.map("Confirm"_action, InputSource::key(KeyCode::Return)).rebindable(false);
+    menu.map("Back"_action, InputSource::key(KeyCode::Backspace));
+    BindingProfile profile("Edited");
+    profile.set({"Menu"_context, "Confirm"_action, 0, InputSource::key(KeyCode::F)});
+    profile.set({"Menu"_context, "Back"_action, 0, InputSource::key(KeyCode::B)});
+    CHECK_EQ(profile.applyTo(menu), 1u);
+    CHECK(menu.binding(0)->source == InputSource::key(KeyCode::Return));
+    CHECK(menu.binding(1)->source == InputSource::key(KeyCode::B));
+}
+
 TEST_CASE(sourceTextRoundTrip) {
     const InputSource sources[] = {
         InputSource::key(KeyCode::Space), InputSource::key(KeyCode::RightGui),
@@ -287,6 +353,8 @@ int main() {
     RUN_TEST(liveCaptureKeyboard);
     RUN_TEST(liveCaptureFilteredDevicesAndAxes);
     RUN_TEST(conflictsAndPolicies);
+    RUN_TEST(refusedRebindChangesNothing);
+    RUN_TEST(profileLeavesLockedBindingsAlone);
     RUN_TEST(sourceTextRoundTrip);
     RUN_TEST(codecs);
     return cypylor_test::finish("RebindingRegression");

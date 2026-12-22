@@ -12,6 +12,12 @@ Corrections from the audit of 2026-12-22.
   *Result change*: `DoubleTap` on an action stays `Ongoing` between the two taps instead of firing
   `Canceled`, and a `Combo` on an action that also has plain bindings no longer needs one of
   them to be held.
+* **B2 — a refused rebind changes nothing** (`Rebinder::rebind`): with `Swap` or `UnbindOther`, a
+  locked binding met after other conflicts returned `Conflict` once those had already changed, in
+  the contexts and in the profile. Every conflict is now checked first. There is no limit of 32
+  conflicts any more, and `firstConflict` receives the locked binding when there is one.
+  `BindingProfile::applyTo` skips the bindings marked `.rebindable(false)`, which a file edited by
+  hand could move.
 
 ## 0.4.0 — 2026-12-16
 
