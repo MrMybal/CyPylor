@@ -40,16 +40,22 @@ struct HotplugEvent {
     SDL_JoystickID instance = 0;
 };
 
-// Button changes seen by the event watch between two polls. The state is read by
+// Button and hat changes seen by the event watch between two polls. The state is read by
 // polling, which only sees what is true at that moment: a button pressed and released between
 // two frames was lost. The watch notes each change, and poll() replays them before it reads.
 constexpr std::size_t kButtonQueue = 256;
 
+enum class ButtonKind : std::uint8_t {
+    Gamepad,  ///< SDL's gamepad numbering
+    Joystick, ///< a button of a raw joystick
+    Hat,      ///< a hat of a raw joystick
+};
+
 struct ButtonEvent {
     SDL_JoystickID instance = 0;
-    std::uint8_t button = 0;
-    bool down = false;
-    bool gamepad = false; ///< a gamepad button (SDL's gamepad numbering), else a raw joystick one
+    std::uint8_t index = 0;
+    std::uint8_t value = 0; ///< button: down; hat: direction mask
+    ButtonKind kind = ButtonKind::Gamepad;
 };
 
 struct SdlDevice {
@@ -183,11 +189,16 @@ struct Sdl3DeviceBackend::Impl {
         switch (event->type) {
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         case SDL_EVENT_GAMEPAD_BUTTON_UP:
-            self->noteButton({event->gbutton.which, event->gbutton.button, event->gbutton.down, true});
+            self->noteButton({event->gbutton.which, event->gbutton.button, event->gbutton.down ? std::uint8_t{1} : std::uint8_t{0},
+                              ButtonKind::Gamepad});
             return true;
         case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
         case SDL_EVENT_JOYSTICK_BUTTON_UP:
-            self->noteButton({event->jbutton.which, event->jbutton.button, event->jbutton.down, false});
+            self->noteButton({event->jbutton.which, event->jbutton.button, event->jbutton.down ? std::uint8_t{1} : std::uint8_t{0},
+                              ButtonKind::Joystick});
+            return true;
+        case SDL_EVENT_JOYSTICK_HAT_MOTION:
+            self->noteButton({event->jhat.which, event->jhat.hat, event->jhat.value, ButtonKind::Hat});
             return true;
         case SDL_EVENT_JOYSTICK_ADDED:
             h = {HotplugKind::Added, event->jdevice.which};
@@ -393,8 +404,8 @@ struct Sdl3DeviceBackend::Impl {
         }
     }
 
-    /// Replays the button changes the watch noted since the last poll, in their order, so that
-    /// a press and a release that both fell between two polls reach the sink.
+    /// Replays the button and hat changes the watch noted since the last poll, in their order, so
+    /// that a press and a release that both fell between two polls reach the sink.
     void replayButtons(IInputSink& out) noexcept {
         for (;;) {
             ButtonEvent b;
@@ -411,21 +422,27 @@ struct Sdl3DeviceBackend::Impl {
             if (d == nullptr) {
                 continue;
             }
+            const bool down = b.value != 0;
             if (d->gamepad != nullptr) {
-                if (!b.gamepad || b.button >= SDL_GAMEPAD_BUTTON_COUNT) {
+                if (b.kind != ButtonKind::Gamepad || b.index >= SDL_GAMEPAD_BUTTON_COUNT) {
                     continue; // a gamepad is read through its gamepad buttons only
                 }
-                const std::uint32_t bit = 1u << b.button;
-                if (b.down != ((d->gpButtons & bit) != 0)) {
-                    d->gpButtons = b.down ? (d->gpButtons | bit) : (d->gpButtons & ~bit);
-                    out.pushRaw(makeRaw(RawEventType::GamepadButton, d->id, b.button, b.down ? 1 : 0));
+                const std::uint32_t bit = 1u << b.index;
+                if (down != ((d->gpButtons & bit) != 0)) {
+                    d->gpButtons = down ? (d->gpButtons | bit) : (d->gpButtons & ~bit);
+                    out.pushRaw(makeRaw(RawEventType::GamepadButton, d->id, b.index, b.value));
                 }
-            } else if (d->joystick != nullptr && !b.gamepad && b.button < d->info.numButtons) {
-                const std::uint64_t bit = 1ull << (b.button & 63u);
-                std::uint64_t& word = d->buttons[b.button >> 6];
-                if (b.down != ((word & bit) != 0)) {
-                    word = b.down ? (word | bit) : (word & ~bit);
-                    out.pushRaw(makeRaw(RawEventType::JoystickButton, d->id, b.button, b.down ? 1 : 0));
+            } else if (d->joystick != nullptr && b.kind == ButtonKind::Joystick && b.index < d->info.numButtons) {
+                const std::uint64_t bit = 1ull << (b.index & 63u);
+                std::uint64_t& word = d->buttons[b.index >> 6];
+                if (down != ((word & bit) != 0)) {
+                    word = down ? (word | bit) : (word & ~bit);
+                    out.pushRaw(makeRaw(RawEventType::JoystickButton, d->id, b.index, b.value));
+                }
+            } else if (d->joystick != nullptr && b.kind == ButtonKind::Hat && b.index < d->info.numHats) {
+                if (b.value != d->hats[b.index]) {
+                    d->hats[b.index] = b.value;
+                    out.pushRaw(makeRaw(RawEventType::JoystickHat, d->id, b.index, b.value));
                 }
             }
         }

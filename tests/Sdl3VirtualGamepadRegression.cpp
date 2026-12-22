@@ -378,6 +378,30 @@ TEST_CASE(virtualHotas) {
     CHECK(sys.isTriggered("Eject"_action));
     CHECK(sys.isTriggered("LookLeft"_action));
 
+    // The hat flicked and back to its center between two updates still counts, like a button.
+    SDL_SetJoystickVirtualHat(hotas.handle, 3, SDL_HAT_CENTERED);
+    frames(sys, 2);
+    CHECK(!sys.isTriggered("LookLeft"_action));
+    SDL_SetJoystickVirtualHat(hotas.handle, 3, SDL_HAT_LEFT);
+    SDL_UpdateJoysticks();
+    SDL_SetJoystickVirtualHat(hotas.handle, 3, SDL_HAT_CENTERED);
+    SDL_UpdateJoysticks();
+    sys.update(kDt);
+    CHECK(sys.isTriggered("LookLeft"_action));
+    sys.update(kDt);
+    CHECK(!sys.isTriggered("LookLeft"_action));
+
+    // Held, back to the center and flicked again between two updates: a new press.
+    SDL_SetJoystickVirtualHat(hotas.handle, 3, SDL_HAT_LEFT);
+    frames(sys, 2);
+    CHECK(!sys.wasStarted("LookLeft"_action));
+    SDL_SetJoystickVirtualHat(hotas.handle, 3, SDL_HAT_CENTERED);
+    SDL_UpdateJoysticks();
+    SDL_SetJoystickVirtualHat(hotas.handle, 3, SDL_HAT_LEFT);
+    SDL_UpdateJoysticks();
+    sys.update(kDt);
+    CHECK(sys.wasStarted("LookLeft"_action));
+
     PromptResolver prompts(sys);
     CHECK(prompts.activeFamily(0) == PromptFamily::Hotas);
     CHECK(std::strcmp(prompts.resolve(0, "Eject"_action).label.data(), "Button 128") == 0);

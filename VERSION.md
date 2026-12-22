@@ -54,6 +54,9 @@ Corrections from the audit of 2026-12-22.
   went up alone. A second finger, a `Cancel` (focus loss included) or a new `Down` of the same
   finger stopped the drag in silence, and the application thought it was still going on. They now
   send `Ended` once, at the last position, with the last motion.
+* **B7 — short flicks of a joystick hat** (`Sdl3DeviceBackend`): a hat pushed and back to its
+  center between two `poll()` calls was lost, as short button presses were before 0.4.0. Hats now
+  go through the same ring of 256 changes.
 
 ## 0.4.0 — 2026-12-16
 

@@ -61,6 +61,9 @@ Corrections issues de l'audit du 22 décembre 2026.
   `Down` du même doigt arrêtait le glissement en silence, et l'application croyait qu'il
   continuait. Ils envoient maintenant `Ended` une fois, à la dernière position, avec le dernier
   mouvement.
+* **B7 — impulsions courtes du chapeau d'un joystick** (`Sdl3DeviceBackend`) : un chapeau poussé
+  puis revenu au centre entre deux `poll()` était perdu, comme les appuis courts sur les boutons
+  avant la 0.4.0. Les chapeaux passent maintenant par le même anneau de 256 changements.
 
 ## 0.4.0 — 2026-12-16
 
