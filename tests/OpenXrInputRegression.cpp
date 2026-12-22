@@ -73,6 +73,7 @@ struct FakeRuntime {
     Value values[32][2]{};
     XrPosef pose[32][2]{};
     bool poseValid = true;
+    XrResult syncResult = XR_SUCCESS;
     int actionSetsCreated = 0;
     int actionSetsDestroyed = 0;
     int attachCalls = 0;
@@ -192,6 +193,9 @@ XrResult XRAPI_CALL fakeDestroySpace(XrSpace space) {
 }
 XrResult XRAPI_CALL fakeSync(XrSession, const XrActionsSyncInfo* info) {
     ++g->syncCalls;
+    if (XR_FAILED(g->syncResult)) {
+        return g->syncResult;
+    }
     return info->countActiveActionSets == 1 ? XR_SUCCESS : XR_ERROR_VALIDATION_FAILURE;
 }
 const FakeRuntime::Value* lookup(const XrActionStateGetInfo* gi) {
@@ -440,6 +444,44 @@ TEST_CASE(framesDriveInputSystem) {
     g = nullptr;
 }
 
+// Session lost with the trigger pulled: nothing will ever say it was let go.
+TEST_CASE(syncFailureReleasesEverything) {
+    FakeRuntime rt;
+    g = &rt;
+    OpenXrInputSource xr;
+    CHECK(xr.initialize(handles()).isOk());
+    InputSystem input;
+    input.attachXrSource(xr);
+    input.registerAction(InputActionDesc::make("Fire", ValueType::Bool));
+    MappingContext ctx("VR");
+    ctx.map("Fire"_action, InputSource::xrAxis(XrHand::Right, XrAxis::Trigger));
+    input.addMappingContext(ctx, 0);
+    rt.value("trigger", XrHand::Right).f = 1.0f;
+    CHECK(xr.beginFrame(1).isOk());
+    input.update(1.0f / 72.0f);
+    CHECK(input.isTriggered("Fire"_action));
+
+    rt.syncResult = XR_ERROR_SESSION_LOST;
+    CHECK(xr.beginFrame(2).code() == StatusCode::BackendError);
+    XrControllerState right;
+    CHECK(!xr.pollState(XrHand::Right, right));
+    input.update(1.0f / 72.0f);
+    CHECK(input.wasCompleted("Fire"_action));
+    CHECK(!input.xrState(XrHand::Right).active);
+    CHECK(xr.beginFrame(3).code() == StatusCode::BackendError);
+    input.update(1.0f / 72.0f);
+    CHECK(!input.isTriggered("Fire"_action));
+
+    // A failure that does not last: the state comes back with the next sync that succeeds.
+    rt.syncResult = XR_SUCCESS;
+    CHECK(xr.beginFrame(4).isOk());
+    input.update(1.0f / 72.0f);
+    CHECK(input.isTriggered("Fire"_action));
+    input.detachXrSource();
+    xr.shutdown();
+    g = nullptr;
+}
+
 TEST_CASE(cooperativeAndUnsupported) {
     FakeRuntime rt;
     g = &rt;
@@ -474,6 +516,7 @@ TEST_CASE(cooperativeAndUnsupported) {
 int main() {
     RUN_TEST(initializationAndBindings);
     RUN_TEST(framesDriveInputSystem);
+    RUN_TEST(syncFailureReleasesEverything);
     RUN_TEST(cooperativeAndUnsupported);
     return cypylor_test::finish("OpenXrInputRegression");
 }

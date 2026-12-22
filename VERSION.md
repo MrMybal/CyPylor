@@ -57,6 +57,10 @@ Corrections from the audit of 2026-12-22.
 * **B7 — short flicks of a joystick hat** (`Sdl3DeviceBackend`): a hat pushed and back to its
   center between two `poll()` calls was lost, as short button presses were before 0.4.0. Hats now
   go through the same ring of 256 changes.
+* **B8 — an OpenXR sync failure releases the controllers** (`OpenXrInputSource`): when
+  `xrSyncActions` failed (session lost), `beginFrame()` returned the error and kept the last
+  values, so a pulled trigger stayed pulled. Both controllers now become inactive; they come back
+  with the next sync that succeeds.
 
 ## 0.4.0 — 2026-12-16
 

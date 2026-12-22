@@ -73,7 +73,8 @@ public:
     [[nodiscard]] bool initialized() const noexcept;
 
     /// Syncs actions (unless syncActions=false) and caches both controllers for `displayTime`
-    /// (XrTime, nanoseconds). Allocation-free.
+    /// (XrTime, nanoseconds). Allocation-free. If the sync fails (session lost), both controllers
+    /// become inactive: everything they held is released.
     Status beginFrame(std::int64_t displayTime) noexcept;
     /// Re-queries the interaction profile; call on XR_TYPE_EVENT_DATA_INTERACTION_PROFILE_CHANGED.
     void refreshInteractionProfile() noexcept;

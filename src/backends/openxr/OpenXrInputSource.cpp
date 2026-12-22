@@ -416,6 +416,7 @@ Status OpenXrInputSource::beginFrame(std::int64_t displayTime) noexcept {
         sync.activeActionSets = &active;
         const XrResult r = m.fn.syncActions(m.session, &sync);
         if (XR_FAILED(r)) {
+            m.states = {}; // session lost: what was held is let go
             return Status{StatusCode::BackendError, "xrSyncActions failed"};
         }
         // XR_SESSION_NOT_FOCUSED is a success code: every action then reports isActive = false.

@@ -64,6 +64,10 @@ Corrections issues de l'audit du 22 décembre 2026.
 * **B7 — impulsions courtes du chapeau d'un joystick** (`Sdl3DeviceBackend`) : un chapeau poussé
   puis revenu au centre entre deux `poll()` était perdu, comme les appuis courts sur les boutons
   avant la 0.4.0. Les chapeaux passent maintenant par le même anneau de 256 changements.
+* **B8 — un échec de synchronisation OpenXR relâche les manettes** (`OpenXrInputSource`) : quand
+  `xrSyncActions` échouait (session perdue), `beginFrame()` rendait l'erreur et gardait les
+  dernières valeurs, si bien qu'une gâchette enfoncée le restait. Les deux manettes deviennent
+  maintenant inactives ; elles reviennent à la première synchronisation qui réussit.
 
 ## 0.4.0 — 2026-12-16
 
