@@ -63,7 +63,7 @@ Corrections from the audit of 2026-12-22.
   with the next sync that succeeds.
 * No frozen digest changes. `update()` costs about 3 ns more per binding (3 200 bindings:
   121 → 130 µs, MSVC Release), still without allocation.
-* Validated with CySkalyr 0.12.1 on CySokl 0.4.0 (installed packages) and 0.5.0 (`065c09a`): MSVC
+* Validated with CySkalyr 0.12.1 on CySokl 0.4.0 (installed packages) and 0.5.0 (`b883034`): MSVC
   static, shared, Core only and ASan, installed package and consumer, GCC on Linux with and
   without ASan / UBSan. Android was not run again.
 
@@ -100,7 +100,7 @@ Minor release: three input events that were lost now arrive (fixes made in Cyngi
   (`cypylor_enhanced_input`), a press and a release between two updates
   (`cypylor_sdl3_virtual_gamepad`), `cypylor_insight_follows_off` (and `_on` with
   `CYPYLOR_TRACE=ON`).
-* Validated with CySokl 0.4.0 (`19bd887`) and CySkalyr 0.12.0 (`a1414a4`).
+* Validated with CySokl 0.4.0 (`13c1011`) and CySkalyr 0.12.0 (`a1414a4`).
 
 ## 0.3.2 — 2026-12-04
 

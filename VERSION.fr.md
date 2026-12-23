@@ -70,7 +70,7 @@ Corrections issues de l'audit du 22 décembre 2026.
   maintenant inactives ; elles reviennent à la première synchronisation qui réussit.
 * Aucune empreinte figée ne change. `update()` coûte environ 3 ns de plus par touche liée
   (3 200 touches : 121 → 130 µs, MSVC Release), toujours sans allocation.
-* Validé avec CySkalyr 0.12.1 sur CySokl 0.4.0 (paquets installés) et 0.5.0 (`065c09a`) : MSVC
+* Validé avec CySkalyr 0.12.1 sur CySokl 0.4.0 (paquets installés) et 0.5.0 (`b883034`) : MSVC
   statique, partagé, Core seul et ASan, paquet installé et consommateur, GCC sous Linux avec et
   sans ASan / UBSan. Android n'a pas été relancé.
 
@@ -112,7 +112,7 @@ d'événements change, et avec lui deux empreintes figées.
   (`cypylor_enhanced_input`), un appui et un relâchement entre deux mises à jour
   (`cypylor_sdl3_virtual_gamepad`), `cypylor_insight_follows_off` (et `_on` avec
   `CYPYLOR_TRACE=ON`).
-* Validée avec CySokl 0.4.0 (`19bd887`) et CySkalyr 0.12.0 (`a1414a4`).
+* Validée avec CySokl 0.4.0 (`13c1011`) et CySkalyr 0.12.0 (`a1414a4`).
 
 ## 0.3.2 — 2026-12-04
 

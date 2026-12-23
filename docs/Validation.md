@@ -48,7 +48,7 @@ Android: `python scripts/build_android.py`, then the test executables through `a
 | `cypylor_openxr_input` | XR (opt-in) | `CyPylor::OpenXr` against a fake OpenXR runtime: entry points, action set / actions, bindings per profile (rejected profiles skipped), attach / sync, float / bool / vector2 / pose reads (converted to Cyngine's frame, cm), invalid tracking, inactive hand, **failed sync releases the controllers**, haptics defaults and clamp, cooperative modes, teardown, 0 allocation per frame |
 | `cypylor_measurements` | 3 (opt-in) | µs/frame for 256 actions × 4 players + recorder, 0 allocation |
 
-## Reference results (2026-12-16, CyPylor 0.4.0 on CySkalyr 0.12.0 `a1414a4` and CySokl 0.4.0 `19bd887`, MSVC Release and Clang 23.1.7 `clang-cl`, `/W4 /WX`)
+## Reference results (2026-12-16, CyPylor 0.4.0 on CySkalyr 0.12.0 `a1414a4` and CySokl 0.4.0 `13c1011`, MSVC Release and Clang 23.1.7 `clang-cl`, `/W4 /WX`)
 
 CyPylor 0.4.0 changes the event stream (mouse moves folded, binding state kept across context
 changes): `session.stateHash` and `format.replay.cypr` moved and the fingerprint session counts
